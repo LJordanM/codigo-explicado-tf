@@ -1,0 +1,1407 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El código explicado</title>
+<style>
+  :root{
+    --teal:#00878A; --oro:#d4af37; --rojo:#d62828; --azul:#1565c0; --amarillo:#FFDE85;
+    --verde:#2e7d32; --naranja:#ef6c00; --gris:#8a8f94; --tinta:#1f2328; --fondo:#ffffff;
+    --panel:#f4f6f7; --borde:#dfe4e7; --morado:#6a1b9a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#e9edef;font-family:"Segoe UI",Arial,sans-serif;color:var(--tinta);overflow:hidden}
+  #marco{position:absolute;left:0;top:0;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+  #escenario{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--fondo);overflow:hidden}
+
+  /* cabecera */
+  #cabecera{position:absolute;left:60px;right:60px;top:34px;height:110px}
+  #parte{font-size:28px;font-weight:700;color:var(--teal);letter-spacing:.3px}
+  #titulo{font-size:54px;font-weight:800;margin-top:2px;line-height:1.1}
+  #progreso{position:absolute;right:0;top:4px;font-size:24px;color:var(--gris)}
+  #barra{position:absolute;left:60px;right:60px;top:152px;height:6px;background:#e8ecee;border-radius:3px;overflow:hidden}
+  #barra>div{height:100%;width:0;background:var(--teal);transition:width .6s}
+
+  /* cuerpo */
+  #cuerpo{position:absolute;left:60px;right:60px;top:184px;height:700px;display:flex;gap:40px}
+  #codigo{width:720px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:22px}
+  #codigo.vacio{display:none}
+  #visual{flex:1;position:relative;min-width:0;height:700px}
+  #visual canvas,#visual svg{display:block}
+
+  /* subtítulo */
+  #subtitulo{position:absolute;left:140px;right:140px;bottom:34px;height:130px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:36px;line-height:1.3;font-weight:500}
+  #subtitulo.oculto{visibility:hidden}
+
+  /* bloques de código */
+  .bloque{background:var(--panel);border:2px solid var(--borde);border-radius:16px;padding:16px 22px 18px;transition:opacity .5s}
+  .bloque.nuevo{animation:aparece .6s ease}
+  .bloque.atenuado{opacity:.45}
+  .bloque .etq{display:inline-block;font-size:18px;font-weight:800;letter-spacing:.8px;color:#fff;border-radius:999px;padding:3px 14px;margin-right:10px;vertical-align:middle}
+  .bloque.obvio .etq{background:var(--rojo)}
+  .bloque.final .etq{background:var(--teal)}
+  .bloque .tit{display:inline;font-size:22px;font-weight:700;vertical-align:middle}
+  .bloque pre{margin:12px 0 0;font-family:Consolas,"Cascadia Mono",monospace;white-space:pre-wrap;line-height:1.45}
+  .ln{padding:0 8px;border-left:5px solid transparent;border-radius:3px}
+  .ln.res{background:#fff1b8;border-left-color:var(--oro)}
+  .kw{color:#0b57d0;font-weight:600}.cm{color:#6b7378;font-style:italic}.nu{color:#c75000}.st{color:#1b7f3b}
+
+  /* revelado por frase */
+  [data-desde]{opacity:0;transition:opacity .6s}
+  [data-desde].on{opacity:1}
+  .sube[data-desde]{transform:translateY(14px);transition:opacity .6s,transform .6s}
+  .sube[data-desde].on{transform:none}
+
+  /* tarjetas, cálculos y tabla */
+  .tarjetas{height:100%;display:flex;flex-direction:column;justify-content:center;gap:20px;margin:0 auto}
+  .tarjeta{border-left:12px solid;border-radius:14px;padding:18px 28px}
+  .tarjeta h3{margin:0;font-size:36px}
+  .tarjeta p{margin:6px 0 0;font-size:28px;line-height:1.3}
+  .t-azul{border-color:var(--azul);background:#e8f0fb}.t-verde{border-color:var(--verde);background:#e8f5e9}
+  .t-rojo{border-color:var(--rojo);background:#fdecec}.t-amarillo{border-color:var(--oro);background:#fff8e1}
+  .calculo{height:100%;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:0 20px}
+  .calculo .grande{font-size:50px;font-weight:800;font-family:"Cambria Math","Segoe UI",serif}
+  .calculo .nota{font-size:30px;color:#5f676c}
+  .calculo .mal{font-size:34px;color:var(--rojo);font-weight:600}
+  .calculo .ok{font-size:36px;color:var(--verde);font-weight:700}
+  table.resumen{width:100%;border-collapse:collapse;font-size:27px}
+  table.resumen th{text-align:left;background:var(--teal);color:#fff;padding:10px 18px;font-size:26px}
+  table.resumen td{padding:8px 18px;border-bottom:2px solid #e6eaec}
+  table.resumen td:first-child{color:#444}
+  table.resumen td:last-child{font-weight:700;color:var(--teal)}
+  .leccion{margin-top:18px;background:#fff8e1;border-left:12px solid var(--oro);border-radius:12px;padding:14px 24px;font-size:30px;font-weight:700}
+
+  /* SVG */
+  .cajaE{fill:#fff;stroke:#b8c2c8;stroke-width:3}
+  .activo .cajaE{fill:#e0f2f1;stroke:var(--teal);stroke-width:6}
+  .ciclo{animation:latir 3s infinite}
+  @keyframes latir{0%,100%{opacity:.35}15%,40%{opacity:1}}
+  @keyframes aparece{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  /* controles (fuera del escenario) */
+  #controles{position:fixed;left:0;right:0;bottom:0;height:64px;background:#f7f9fa;border-top:1px solid #d5dbde;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px;flex-wrap:nowrap;overflow-x:auto}
+  #controles button,#controles select{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #c3cbd0;background:#fff;cursor:pointer;white-space:nowrap}
+  #controles button:hover{background:#eef3f5}
+  #controles label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+  #controles .info{margin-left:auto;color:#5f676c;white-space:nowrap}
+  #aviso{color:var(--rojo);white-space:nowrap}
+  #inicio{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.75);z-index:5}
+  #inicio button{font:700 28px "Segoe UI",Arial;padding:20px 44px;border-radius:16px;border:none;background:var(--teal);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  body.video #controles,body.video #inicio{display:none}
+  /* modo grabación: sin controles ni cursor, con la voz del navegador */
+  body.grabando #controles,body.grabando #inicio{display:none}
+  body.grabando,body.grabando *{cursor:none!important}
+  #bGrabar{background:#c62828!important;color:#fff;border-color:#c62828!important;font-weight:700}
+  #cuenta{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Segoe UI",Arial;color:#263238}
+  #cuenta .n{font-size:180px;font-weight:800;color:var(--teal);line-height:1}
+  #cuenta .t{font-size:30px;margin-top:20px}
+  #cuenta .p{font-size:20px;color:#78909c;margin-top:12px}
+  body.video{background:#fff}
+</style>
+</head>
+<body>
+<div id="marco">
+  <div id="escenario">
+    <div id="cabecera"><div id="parte"></div><div id="titulo"></div><div id="progreso"></div></div>
+    <div id="barra"><div></div></div>
+    <div id="cuerpo"><div id="codigo"></div><div id="visual"></div></div>
+    <div id="subtitulo"></div>
+  </div>
+</div>
+
+<div id="controles">
+  <button id="bAnt" title="Escena anterior (←)">⏮ Anterior</button>
+  <button id="bPlay" title="Pausa / continuar (espacio)">⏸ Pausa</button>
+  <button id="bSig" title="Escena siguiente (→)">Siguiente ⏭</button>
+  <button id="bVoz" title="Silenciar / activar la voz (M)">🔊 Silenciar voz</button>
+  <label>Velocidad
+    <select id="sVel"><option value="0.8">0.8x</option><option value="1" selected>1x</option><option value="1.2">1.2x</option></select>
+  </label>
+  <label>Voz <select id="sVoz"></select></label>
+  <button id="bGrabar" title="Pantalla completa, sin controles, desde la escena 1 (Esc para salir)">🎬 Grabar video</button>
+  <label><input type="checkbox" id="cAuto" checked> Avanzar solo</label>
+  <label><input type="checkbox" id="cSubs" checked> Subtítulos</label>
+  <span id="aviso"></span>
+  <span class="info" id="info"></span>
+</div>
+<div id="inicio"><button id="bInicio">▶ Empezar (con voz)</button></div>
+
+<script>const DATOS = {"titulo":"El código del proyecto, explicado por problemas","subtitulo":"Sistema de evaluación de la condición cardiovascular · paso5_velocidad.ino","programa":"paso5_velocidad/paso5_velocidad.ino","palabras_por_minuto":140,"pronunciacion":{"INPUT_PULLUP":"input pul ap","pull-up":"pul ap","digitalRead":"díyital rid","sePresiono":"se presionó","leerSensor":"leer sensor","lecturaEstable":"lectura estable","irA":"ir a","tEtapa":"te etapa","loop":"lup","setup":"set ap","delay":"diléi","millis":"mílis","else if":"els if","switch":"suich","enum":"ínum","const int":"const int","float":"flout","long":"long","while":"guail","begin":"biguin","LOW":"lou","HIGH":"jai","OLED":"o led","MAX30102":"max tres cero uno cero dos","D2":"de dos","GND":"tierra","IR":"i erre","CSV":"ce ese uve","Tinkercad":"tínkercad","Monitor serie":"monitor serie"},"escenas":[{"id":"intro","parte":"Introducción","titulo":"Lo obvio, lo que falla y el ajuste","visual":{"tipo":"portada"},"codigo":[],"pantalla":"Portada. Aparecen una por una las piezas: Arduino Nano, sensor MAX30102, pantalla OLED y el botón. Al final, el ciclo «Lo obvio → ¿Qué falla? → Ajuste».","frases":["Este video explica, paso a paso, el programa de nuestro proyecto final: un sistema que evalúa la condición cardiovascular.","El dispositivo mide tu pulso en reposo, te pide correr cien metros ida y vuelta, vuelve a medir el pulso y calcula tu velocidad.","Usa un Arduino Nano, un sensor MAX30102 que lee el pulso con luz, una pantalla OLED y un solo botón.","No vamos a leer el código de arriba abajo. Vamos a construirlo como lo haría cualquiera: empezando por la idea más obvia, viendo qué falla, y arreglándolo."]},{"id":"idea","parte":"0 · La idea más simple","titulo":"Tres cosas, una y otra vez","visual":{"tipo":"bucle"},"codigo":[{"desde":0,"tipo":"obvio","titulo":"Lo primero que se nos ocurre","texto":"void loop() {\n  leer el botón;\n  leer el sensor;\n  mostrar algo en la pantalla;\n}"},{"desde":1,"tipo":"final","titulo":"El programa final (líneas 446–501)","inicio":446,"texto":"void loop() {\n  leerSensor();\n  unsigned long ahora = millis();\n  bool boton = sePresiono();\n  ...\n  if (ahora - ultimoDibujo >= 200) {\n    dibujarPantalla();\n  }\n}","resaltar":[2,4,7]}],"pantalla":"Un círculo que gira con tres cajas: «Leer el botón», «Leer el sensor», «Mostrar en la pantalla». A la izquierda, el loop obvio y luego el loop real.","frases":["Si lo pensamos con sentido común, el programa solo hace tres cosas, una y otra vez: leer el botón, leer el sensor y mostrar algo en la pantalla.","En Arduino, lo que se repite va dentro de loop. Y lo bueno es que el programa final tiene justo esta forma.","El problema está en los detalles. Empecemos por la parte más fácil: el botón."]},{"id":"boton-aire","parte":"1 · El botón","titulo":"Problema 1: el pin al aire","visual":{"tipo":"boton","estados":[{"circuito":"ninguno","senal":"ideal"},{"circuito":"aire","senal":"ruido"},{"circuito":"pullup","senal":"limpia"},{"circuito":"pullup","senal":"limpia","etiquetas":true}]},"codigo":[{"desde":0,"tipo":"obvio","titulo":"Lo obvio","texto":"if (digitalRead(2) == LOW) {\n  // hacer algo\n}"},{"desde":2,"tipo":"final","titulo":"La solución (línea 425)","inicio":425,"texto":"pinMode(BTN, INPUT_PULLUP);  // suelto = HIGH, pulsado = LOW","resaltar":[1]}],"pantalla":"Osciloscopio del pin D2. Sin conexión, la línea salta al azar (pin al aire). Con INPUT_PULLUP aparece la resistencia interna a 5 V (roja) y el botón a GND (azul): suelto = HIGH, pulsado = LOW.","frases":["Lo primero que se nos ocurre es preguntar: si digitalRead del pin dos es LOW, hacer algo.","Pero cuando el botón está suelto, el pin no está conectado a nada. Queda al aire, y lee ruido: a veces HIGH, a veces LOW.","La solución es INPUT_PULLUP. Una resistencia dentro del Arduino lleva el pin a cinco voltios.","Suelto, lee HIGH. Al pulsar, el botón une el pin con GND, y lee LOW. Por eso el botón va entre D2 y GND, sin resistencia externa."]},{"id":"boton-flanco","parte":"1 · El botón","titulo":"Problema 2: una pulsación cuenta mil veces","visual":{"tipo":"boton","estados":[{"circuito":"pullup","senal":"mantener"},{"circuito":"pullup","senal":"mantener","marcas":"todas"},{"circuito":"pullup","senal":"mantener","marcas":"todas"},{"circuito":"pullup","senal":"mantener","marcas":"flanco"}]},"codigo":[{"desde":0,"tipo":"obvio","titulo":"Lo obvio: se cumple mientras esté apretado","texto":"if (digitalRead(BTN) == LOW) {\n  etapa = etapa + 1;   // ¡cientos de veces!\n}"},{"desde":3,"tipo":"final","titulo":"Solo el instante del cambio (líneas 209–221)","inicio":209,"texto":"bool estadoAnterior = HIGH;\n...\nbool sePresiono() {\n  bool actual = digitalRead(BTN);\n  if (actual != estadoAnterior ...) {\n    estadoAnterior = actual;\n    if (actual == LOW) return true;\n  }\n  return false;\n}","resaltar":[1,5,6,7]}],"pantalla":"La señal del botón apretado un rato. Primero, una marca roja por cada vuelta del loop mientras está en LOW (el contador sube a cientos). Después, una sola marca verde en el instante en que baja de HIGH a LOW.","frases":["Segundo problema. loop se repite miles de veces por segundo.","Si mantienes el dedo apretado tres décimas de segundo, el if se cumple cientos de veces, y el programa se saltaría varias etapas de golpe.","Lo que nos importa no es si el botón está apretado, sino el instante en que pasa de suelto a apretado.","Para eso guardamos el estado anterior. Solo respondemos cuando el estado cambia, y el nuevo es LOW."]},{"id":"boton-rebote","parte":"1 · El botón","titulo":"Problema 3: el rebote","visual":{"tipo":"boton","estados":[{"circuito":"pullup","senal":"rebote"},{"circuito":"pullup","senal":"rebote","marcas":"rebotes"},{"circuito":"pullup","senal":"rebote","marcas":"primera","ventana":true},{"circuito":"pullup","senal":"rebote","marcas":"primera","ventana":true,"contador":true}]},"codigo":[{"desde":2,"tipo":"final","titulo":"Antirrebote con millis (líneas 213–221)","inicio":213,"texto":"bool sePresiono() {\n  bool actual = digitalRead(BTN);\n  if (actual != estadoAnterior && millis() - ultimoCambio > 50) {\n    ultimoCambio = millis();\n    estadoAnterior = actual;\n    if (actual == LOW) return true;\n  }\n  return false;\n}","resaltar":[3,4]}],"pantalla":"Zoom de 100 ms al momento de pulsar: la señal rebota LOW-HIGH-LOW varias veces. Se sombrea una ventana de 50 ms después del primer cambio; solo el primero cuenta.","frases":["Tercer problema: el rebote. Al pulsar, el metal del botón vibra unos milisegundos.","El pin hace LOW, HIGH, LOW, HIGH... y parecen varias pulsaciones.","La solución: ignorar cualquier cambio que llegue a menos de cincuenta milisegundos del anterior, usando millis.","Resultado: la función sePresiono responde sí, una sola vez, por cada pulsación real."]},{"id":"etapas","parte":"2 · Un solo botón para todo","titulo":"La máquina de estados","visual":{"tipo":"etapas","estados":[{"modo":"pregunta"},{"modo":"lio"},{"modo":"diagrama"},{"modo":"diagrama","ciclo":true}]},"codigo":[{"desde":1,"tipo":"obvio","titulo":"Lo obvio: un enredo de if","texto":"if (!yaMedi) { ... }\nelse if (yaMedi && !yaCorri) {\n  if (corriendo) { ... }\n  else { ... }\n}\nelse if (yaCorri && !yaMediDespues) { ... }"},{"desde":2,"tipo":"final","titulo":"Una variable recuerda la etapa (líneas 227–238)","inicio":227,"texto":"const int INICIO        = 0;\nconst int MEDIR_REPOSO  = 1;\nconst int LISTO         = 2;\nconst int CORRIENDO     = 3;\nconst int MEDIR_DESPUES = 4;\nconst int RESULTADOS    = 5;\n...\nint etapa = INICIO;","resaltar":[8]}],"pantalla":"Primero, un botón con signos de pregunta. Luego un enredo de if. Luego el diagrama de las 6 etapas en círculo; la etapa activa se ilumina y avanza con cada pulsación.","frases":["Ahora, la rúbrica pide un solo botón para iniciar y para detener. ¿Cómo sabe el programa qué significa cada pulsación?","Lo obvio sería una cadena de ifs: si ya medí, y si ya corrí, y si... Con seis momentos distintos, eso se vuelve un enredo.","La solución es una variable que recuerda en qué etapa estamos. A esto se le llama máquina de estados.","Inicio, medir el reposo, listo, corriendo, medir después, y resultados. El mismo botón hace algo distinto según la etapa."]},{"id":"etapas-detalles","parte":"2 · Un solo botón para todo","titulo":"Tres decisiones que parecen raras","visual":{"tipo":"tarjetas","tarjetas":[{"titulo":"const int, no enum","texto":"Arduino escribe los prototipos de las funciones antes del enum: no compila.","color":"azul"},{"titulo":"if / else if, no switch","texto":"En Tinkercad, un switch grande reiniciaba el Arduino.","color":"azul"},{"titulo":"Cada cambio de etapa hace 3 cosas","texto":"Anotar la hora · reiniciar la medición · avisar por el Monitor serie.","color":"amarillo"},{"titulo":"irA(nueva)","texto":"Todo cambio de etapa pasa por una sola función. Nada se olvida.","color":"verde"}]},"codigo":[{"desde":0,"tipo":"final","titulo":"Las etapas (líneas 227–232)","inicio":227,"texto":"const int INICIO        = 0;\nconst int MEDIR_REPOSO  = 1;\n...\nconst int RESULTADOS    = 5;"},{"desde":2,"tipo":"final","titulo":"irA (líneas 259–265)","inicio":259,"texto":"void irA(int nueva) {\n  etapa = nueva;\n  tEtapa = millis();\n  if (nueva == MEDIR_REPOSO || nueva == MEDIR_DESPUES) empezarMedicion();\n  Serial.print(\"Etapa \");\n  Serial.println(nueva);\n}","resaltar":[3,4,5,6]}],"pantalla":"Cuatro tarjetas que aparecen una por una. A la izquierda, la función irA con sus tres tareas resaltadas.","frases":["Dos decisiones parecen raras. Usamos const int y no enum, porque el Arduino escribe los prototipos de las funciones antes del enum, y no compila.","Y usamos if, else if en lugar de un switch grande, porque en Tinkercad el switch reiniciaba el Arduino.","Además, cada cambio de etapa tiene que anotar la hora, reiniciar la medición y avisar por el Monitor serie. Si eso se repite en seis lugares, tarde o temprano se olvida algo.","Por eso todo cambio pasa por una sola función: irA."]},{"id":"cronometro","parte":"3 · El cronómetro","titulo":"delay congela; millis no","visual":{"tipo":"cronometro","estados":[{"delay":true},{"delay":true,"fallas":true},{"delay":true,"fallas":true,"millis":true},{"delay":true,"fallas":true,"millis":true,"resta":true},{"delay":true,"fallas":true,"millis":true,"resta":true,"regla":true}]},"codigo":[{"desde":0,"tipo":"obvio","titulo":"Lo obvio","texto":"segundos = segundos + 1;\ndelay(1000);   // el Arduino se congela 1 s"},{"desde":2,"tipo":"final","titulo":"Anotar la hora y restar (líneas 261 y 486)","texto":"// al entrar en la etapa (dentro de irA):\ntEtapa = millis();\n\n// al pulsar en CORRIENDO:\ntiempoCarrera = ahora - tEtapa;","resaltar":[2,5]}],"pantalla":"Dos carriles de tiempo. Arriba, «con delay»: bloques grises donde el Arduino está congelado; las pulsaciones que caen ahí se pierden (X roja). Abajo, «con millis»: vueltas cortas que atrapan cada pulsación (✓ verde). Luego aparece la resta «ahora − tEtapa».","frases":["Necesitamos un cronómetro. Lo obvio es contar segundos con delay de mil.","Pero delay congela el Arduino. Mientras espera, no lee el botón ni el sensor. Y un cronómetro que se detiene con el botón no puede estar congelado.","La solución es millis: un reloj que el Arduino lleva solo, desde que se enciende.","No esperamos. Anotamos la hora de inicio, y cuando se pulsa, restamos: ahora, menos tEtapa.","Regla de todo el programa: no hay ni un solo delay."]},{"id":"velocidad","parte":"4 · La velocidad","titulo":"Distancia entre tiempo, con enteros","visual":{"tipo":"calculo","lineas":[{"desde":0,"txt":"v = d ÷ t","clase":"grande"},{"desde":0,"txt":"d = 100 m (ida y vuelta)","clase":"nota"},{"desde":1,"txt":"float v = 100.0 / 12.5;   ← aproximado, difícil de mostrar","clase":"mal"},{"desde":2,"txt":"8,00 m/s  →  se guarda como  800","clase":"ok"},{"desde":3,"txt":"v = 100 × 100 000 ÷ 12 500 ms","clase":"grande"},{"desde":3,"txt":"= 800  →  en pantalla: «8.00 m/s»","clase":"ok"}]},"codigo":[{"desde":1,"tipo":"obvio","titulo":"Lo obvio","texto":"float v = 100.0 / (tiempoCarrera / 1000.0);"},{"desde":2,"tipo":"final","titulo":"En centésimas de m/s (líneas 247–248)","inicio":247,"texto":"const long DISTANCIA_M = 100;    // metros, ida + vuelta\nlong velocidadCent = 0;  // 4,00 m/s -> 400","resaltar":[2]}],"pantalla":"La fórmula v = d ÷ t en grande. Se tacha el float y aparece la cuenta en enteros: 100 × 100 000 ÷ 12 500 = 800 → «8.00 m/s».","frases":["Con el tiempo de la carrera ya podemos calcular la velocidad: distancia entre tiempo. Cien metros, ida y vuelta.","Lo obvio sería usar un float. Pero en el Arduino los float son aproximados, y escribirlos con decimales en la pantalla es incómodo.","Entonces trabajamos en centésimas de metro por segundo, solo con enteros. Ocho metros por segundo se guarda como ochocientos.","Por ejemplo: cien por cien mil, entre doce mil quinientos milisegundos, da ochocientos. En pantalla: ocho punto cero cero."]},{"id":"velocidad-detalles","parte":"4 · La velocidad","titulo":"Tres trampas de la división","visual":{"tipo":"calculo","lineas":[{"desde":0,"txt":"100 × 100 000 = 10 000 000","clase":"grande"},{"desde":0,"txt":"int del Nano: máximo 32 767   ✗ no cabe","clase":"mal"},{"desde":1,"txt":"long: máximo 2 147 483 647   ✓   (100000L)","clase":"ok"},{"desde":2,"txt":"799,9 → la división entera da 799","clase":"mal"},{"desde":2,"txt":"(d × 100 000 + t/2) ÷ t  →  redondea: 800","clase":"ok"},{"desde":3,"txt":"t = 0  →  nunca dividir: devuelve 0","clase":"ok"}]},"codigo":[{"desde":0,"tipo":"final","titulo":"calcularVelocidadCent (líneas 254–257)","inicio":254,"texto":"long calcularVelocidadCent(unsigned long t_ms) {\n  if (t_ms == 0) return 0;       // nunca dividir entre cero\n  return (DISTANCIA_M * 100000L + (long)t_ms / 2) / (long)t_ms;\n}","resaltar":[3]},{"desde":3,"tipo":"final","titulo":"calcularVelocidadCent (líneas 254–257)","inicio":254,"texto":"long calcularVelocidadCent(unsigned long t_ms) {\n  if (t_ms == 0) return 0;       // nunca dividir entre cero\n  return (DISTANCIA_M * 100000L + (long)t_ms / 2) / (long)t_ms;\n}","resaltar":[2]}],"pantalla":"Tres trampas, una por una: el número que no cabe en int (pasa a long), el redondeo sumando t/2, y la división entre cero.","frases":["Pero cien por cien mil es diez millones, y un int del Nano solo llega a treinta y dos mil setecientos sesenta y siete.","Por eso usamos long, que llega a más de dos mil millones, y escribimos cien mil con una ele al final.","Otro detalle: la división entera corta los decimales. Setecientos noventa y nueve coma nueve quedaría en setecientos noventa y nueve. Sumando la mitad del divisor antes de dividir, redondea bien.","Y si alguien pulsa dos veces muy rápido, el tiempo podría ser cero. Nunca se divide entre cero: en ese caso devolvemos cero."]},{"id":"sensor-dedo","parte":"5 · Leer el sensor","titulo":"¿Hay dedo? Y la señal al revés","visual":{"tipo":"dedo","estados":[{"modo":"ir"},{"modo":"umbral"},{"modo":"baja"},{"modo":"invertida"}]},"codigo":[{"desde":1,"tipo":"final","titulo":"Líneas 51–52","inicio":51,"texto":"const long UMBRAL_DEDO = 50000;   // IR por debajo = no hay dedo\nconst bool INVERTIR = true;       // con cada latido la IR BAJA","resaltar":[1]},{"desde":3,"tipo":"final","titulo":"Líneas 51–52","inicio":51,"texto":"const long UMBRAL_DEDO = 50000;   // IR por debajo = no hay dedo\nconst bool INVERTIR = true;       // con cada latido la IR BAJA","resaltar":[2]}],"pantalla":"Una barra con la IR: sin dedo ≈ 700, con dedo ≈ 118 000, y la línea del umbral en 50 000. Luego la señal real, que baja con cada latido, y la misma señal invertida, con picos hacia arriba.","frases":["Ahora el sensor. Lo obvio es leer la luz infrarroja, la IR, en cada vuelta.","Primera pregunta: ¿hay dedo? Sin dedo, la IR está cerca de setecientos. Con el dedo, cerca de ciento dieciocho mil. Así que ponemos un umbral en cincuenta mil.","Segundo detalle: con cada latido llega más sangre, que absorbe más luz. Por eso la IR baja con cada latido.","Le cambiamos el signo, para que cada latido sea un pico hacia arriba, que es más fácil de pensar."]},{"id":"sensor-bufer","parte":"5 · Leer el sensor","titulo":"Solo caben 4 muestras","visual":{"tipo":"bufer","estados":[{"lector":"lento"},{"lector":"lento","perdidas":true},{"lector":"rapido"},{"lector":"rapido","reloj":true}]},"codigo":[{"desde":2,"tipo":"final","titulo":"leerSensor (líneas 189–203)","inicio":189,"texto":"void leerSensor() {\n  sensor.check();\n  while (sensor.available()) {\n    ultimoIR = sensor.getFIFOIR();\n    sensor.nextSample();\n    tiempo += 10;\n    ...\n  }\n}","resaltar":[3]},{"desde":3,"tipo":"final","titulo":"leerSensor (líneas 189–203)","inicio":189,"texto":"void leerSensor() {\n  sensor.check();\n  while (sensor.available()) {\n    ultimoIR = sensor.getFIFOIR();\n    sensor.nextSample();\n    tiempo += 10;\n    ...\n  }\n}","resaltar":[6]}],"pantalla":"Una caja con 4 casilleros donde caen muestras cada 10 ms (en cámara lenta). Con un lector lento, las muestras viejas se pisan y se pierden (en rojo). Con el while, se vacían todas a tiempo. Luego un reloj que suma 10 ms por muestra.","frases":["Aquí está el problema más traicionero. El sensor mide cien veces por segundo, pero la librería, en el Nano, solo guarda cuatro muestras: cuarenta milisegundos.","Si tardamos más en leer, las muestras viejas se pisan, y la frecuencia cardiaca sale mal.","Por eso leerSensor usa un while para vaciar todas las muestras pendientes. Se llama en cada vuelta del loop, y también mientras se dibuja la pantalla.","Y la hora de cada muestra no la da millis: cada muestra vale exactamente diez milisegundos, así que el reloj cuenta muestras. Tiempo, más igual, diez."]},{"id":"latidos-ruido","parte":"6 · Encontrar los latidos","titulo":"Problema 1: el ruido","visual":{"tipo":"ppg","estados":[{"ruido":0.2,"umbralFijo":true,"marcas":"ingenuas"},{"ruido":0.2,"umbralFijo":true,"marcas":"ingenuas","resaltarFalsos":true},{"ruido":0.2,"umbralFijo":true,"suave":true,"marcas":"suave"}]},"codigo":[{"desde":0,"tipo":"obvio","titulo":"Lo obvio","texto":"if (ir > UMBRAL) {\n  // ¡latido!\n}"},{"desde":2,"tipo":"final","titulo":"Suavizado EMA (línea 125)","inicio":125,"texto":"suave += 0.05 * (v - suave);   // quita el ruido rápido","resaltar":[1]}],"pantalla":"La señal del pulso con ruido y una línea de umbral fija. Las marcas rojas aparecen también en los temblores (falsos latidos). Luego se superpone la curva suavizada, en azul, que cruza una sola vez por latido.","frases":["Ahora sí, lo difícil: encontrar los latidos. Lo obvio: si la señal pasa de cierto valor, es un latido.","Primer problema: el ruido. La señal tiembla, y cruza el umbral varias veces sin que haya latido.","La solución es un suavizado: cada muestra nueva mueve el promedio solo un cinco por ciento. Los temblores rápidos se borran."]},{"id":"latidos-deriva","parte":"6 · Encontrar los latidos","titulo":"Problema 2: la señal flota","visual":{"tipo":"ppg","estados":[{"ruido":0.1,"deriva":true,"suave":true,"umbralFijo":true,"marcas":"suave"},{"ruido":0.1,"deriva":true,"suave":true,"umbralFijo":true,"marcas":"suave"},{"ruido":0.1,"deriva":true,"suave":true,"pendiente":true},{"ruido":0.1,"deriva":true,"suave":true,"pendiente":true,"tendencia":true}]},"codigo":[{"desde":2,"tipo":"final","titulo":"Pendiente en 200 ms y tendencia (líneas 126–130)","inicio":126,"texto":"float pulso = suave - historia[posHistoria]; // cambio en 200 ms\nhistoria[posHistoria] = suave;\nposHistoria = (posHistoria + 1) % VENTANA;\ntendencia += 0.01 * (pulso - tendencia);     // deriva lenta\npulso -= tendencia;","resaltar":[1]},{"desde":3,"tipo":"final","titulo":"Pendiente en 200 ms y tendencia (líneas 126–130)","inicio":126,"texto":"float pulso = suave - historia[posHistoria]; // cambio en 200 ms\nhistoria[posHistoria] = suave;\nposHistoria = (posHistoria + 1) % VENTANA;\ntendencia += 0.01 * (pulso - tendencia);     // deriva lenta\npulso -= tendencia;","resaltar":[4,5]}],"pantalla":"La señal sube y baja lentamente (deriva); el umbral fijo deja de cruzarla. Debajo aparece un segundo gráfico: la pendiente (cuánto cambió en 200 ms), centrada en cero, con un pico por latido.","frases":["Segundo problema: la señal flota. Al respirar, o al apretar un poco el dedo, toda la IR sube o baja miles de unidades.","Un umbral fijo queda pronto muy arriba o muy abajo, y deja de detectar.","La idea es no mirar el valor, sino cuánto cambió: la diferencia con la muestra de hace doscientos milisegundos. Un latido es un cambio rápido; la deriva, uno lento.","Y lo poco que queda de deriva se estima aparte, como una tendencia, y se resta."]},{"id":"latidos-umbral","parte":"6 · Encontrar los latidos","titulo":"Problema 3: cada persona, un tamaño distinto","visual":{"tipo":"ppg","estados":[{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"cambiaAmplitud":true,"umbralFijoPendiente":true},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"cambiaAmplitud":true,"envolvente":true},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"cambiaAmplitud":true,"envolvente":true,"mitad":true,"marcas":"algoritmo"},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"cambiaAmplitud":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","minima":true}]},"codigo":[{"desde":1,"tipo":"final","titulo":"Envolvente y umbral al 50 % (líneas 135–140)","inicio":135,"texto":"if (pulso > envolvente) envolvente = pulso;\nelse envolvente *= 0.99;      // baja de a poco\nfloat referencia = envolvente;\n...\nif (!arriba && referencia > AMPLITUD_MINIMA\n    && pulso > 0.5 * referencia) {","resaltar":[1,2]},{"desde":2,"tipo":"final","titulo":"Envolvente y umbral al 50 % (líneas 135–140)","inicio":135,"texto":"if (pulso > envolvente) envolvente = pulso;\nelse envolvente *= 0.99;      // baja de a poco\nfloat referencia = envolvente;\n...\nif (!arriba && referencia > AMPLITUD_MINIMA\n    && pulso > 0.5 * referencia) {","resaltar":[6]},{"desde":3,"tipo":"final","titulo":"Envolvente y umbral al 50 % (líneas 135–140)","inicio":135,"texto":"if (pulso > envolvente) envolvente = pulso;\nelse envolvente *= 0.99;      // baja de a poco\nfloat referencia = envolvente;\n...\nif (!arriba && referencia > AMPLITUD_MINIMA\n    && pulso > 0.5 * referencia) {","resaltar":[5]}],"pantalla":"La pendiente con latidos que cambian de tamaño. Un umbral fijo falla con los pequeños. Aparece la envolvente (naranja) que recuerda el último pico y baja de a poco, y la línea del 50 % (verde punteada). Los latidos detectados se marcan con un punto.","frases":["Tercer problema: cada persona tiene una señal de distinto tamaño. Un umbral fijo sirve para uno y falla con otro.","Entonces el umbral se adapta. Una envolvente recuerda la altura del último pico, y baja un uno por ciento en cada muestra.","Hay latido cuando la señal pasa el cincuenta por ciento de esa altura.","Y con una amplitud mínima, el ruido puro, sin pulso, no cuenta. Ese valor todavía es provisional: falta calibrarlo."]},{"id":"latidos-bandera","parte":"6 · Encontrar los latidos","titulo":"Problemas 4 y 5: contar una sola vez","visual":{"tipo":"ppg","estados":[{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"envolvente":true,"mitad":true,"marcas":"sinBandera"},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","bandera":true},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"dicrota":true,"envolvente":true,"mitad":true,"marcas":"sinRefractario","bandera":true},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"dicrota":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","bandera":true,"refractario":true}]},"codigo":[{"desde":1,"tipo":"final","titulo":"La bandera «arriba» (líneas 140–158)","inicio":140,"texto":"if (!arriba && ... && pulso > 0.5 * referencia) {\n  arriba = true;         // contado: no otra vez\n  ...\n}\n...\nif (arriba && pulso \u003c 0) {\n  arriba = false;        // ya bajó: listo para el siguiente\n}","resaltar":[2,6,7]},{"desde":3,"tipo":"final","titulo":"Período refractario (línea 145)","inicio":145,"texto":"bool muyPronto = ibi \u003c 300 ||\n    (nIbis >= 4 && ibi \u003c medianaIBI() * 6L / 10);","resaltar":[1,2]}],"pantalla":"Sin bandera, cada pico recibe varias marcas seguidas. Con la bandera «arriba», una por pico (la franja del pico se pinta mientras la bandera está activa). Luego aparece el segundo bultito (muesca dícrota) con una marca falsa, y la ventana refractaria sombreada que la descarta.","frases":["Cuarto problema: el pico dura varias muestras por encima del umbral, y contaríamos el mismo latido varias veces.","La solución es una bandera: arriba. Al cruzar, contamos y la ponemos en verdadero. No se vuelve a contar hasta que la señal baje de cero.","Quinto: latidos fantasma. La onda del pulso tiene un segundo bultito, la muesca dícrota, que puede parecer otro latido.","Por eso hay un período refractario: se ignora lo que llegue antes de trescientos milisegundos, o antes del sesenta por ciento del intervalo típico."]},{"id":"latidos-aprender","parte":"6 · Encontrar los latidos","titulo":"Problemas 6, 7 y 8","visual":{"tipo":"ppg","estados":[{"ruido":0.15,"suave":true,"pendiente":true,"soloPendiente":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","latidoDebil":true},{"ruido":0.15,"suave":true,"pendiente":true,"soloPendiente":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","latidoDebil":true,"piso":true},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","salto":true,"piso":true},{"ruido":0.1,"suave":true,"pendiente":true,"soloPendiente":true,"envolvente":true,"mitad":true,"marcas":"algoritmo","piso":true,"primero":true}]},"codigo":[{"desde":1,"tipo":"final","titulo":"Nunca menos del 70 % (líneas 137–138 y 160–161)","inicio":137,"texto":"float referencia = envolvente;\nif (referencia \u003c 0.7 * alturaTipica) referencia = 0.7 * alturaTipica;\n...\nalturaTipica = 0.75 * alturaTipica + 0.25 * picoLatido;","resaltar":[2,4]},{"desde":2,"tipo":"final","titulo":"Saltos bruscos (línea 133)","inicio":133,"texto":"if (alturaTipica > 0 && pulso > 3 * alturaTipica) return;","resaltar":[1]},{"desde":3,"tipo":"final","titulo":"Primer latido y 3 s sin latidos (líneas 146 y 164)","texto":"if (ultimoLatido == 0 || ibi > 2000) {\n  ultimoLatido = ahora;      // solo se marca la hora\n}\n...\nif (ultimoLatido != 0 && ahora - ultimoLatido > 3000)\n  reiniciarPulso();","resaltar":[1,2,5,6]}],"pantalla":"Tras un latido débil la envolvente baja demasiado; aparece un piso gris (70 % de la altura típica) que la sostiene. Luego un salto enorme al mover el dedo, tachado con una X gris. Al final, el primer latido con la etiqueta «solo anota la hora».","frases":["Sexto: después de un latido débil, la envolvente baja tanto que el ruido pasa el umbral.","Por eso el programa aprende la altura típica de los latidos aceptados, y la referencia nunca baja del setenta por ciento de esa altura.","Séptimo: al mover el dedo aparece un salto gigante. Si la señal pasa de tres veces la altura típica, se ignora.","Y octavo: el primer latido no tiene con quién compararse. Solo anota la hora. Y si pasan tres segundos sin latidos, todo vuelve a empezar."]},{"id":"fc-mediana","parte":"7 · De latidos a frecuencia cardiaca","titulo":"Diez intervalos y la mediana","visual":{"tipo":"ibi","estados":[{"modo":"unico"},{"modo":"unico","falso":true},{"modo":"anillo"},{"modo":"mediana"},{"modo":"mediana","resultado":true}]},"codigo":[{"desde":0,"tipo":"obvio","titulo":"Lo obvio","texto":"bpm = 60000 / (ahora - ultimoLatido);"},{"desde":2,"tipo":"final","titulo":"Arreglo circular (líneas 85–89)","inicio":85,"texto":"void guardarIBI(int ibi) {\n  ibis[indice] = ibi;\n  indice = (indice + 1) % N_IBI;   // al final, vuelve a 0\n  if (nIbis \u003c N_IBI) nIbis++;\n}","resaltar":[3]},{"desde":3,"tipo":"final","titulo":"La mediana (líneas 91–102 y 150)","inicio":91,"texto":"int medianaIBI() {\n  ...copiar ibis en copia...\n  ...ordenar la copia (inserción)...\n  return copia[nIbis / 2];      // el del medio\n}\n\nbpm = 60000L / medianaIBI();","resaltar":[4,7]}],"pantalla":"Primero, la FC calculada con un solo intervalo: 72 lpm salta a 140 con un intervalo falso. Luego un anillo de 10 casilleros con una flecha (índice) que da la vuelta. Luego los valores 830, 840, 820, 400, 835: el promedio cae a 745 (rojo) y la mediana se queda en 830 (verde). Resultado: 60 000 ÷ 830 = 72 lpm.","frases":["Con los latidos, la frecuencia cardiaca. Lo obvio: sesenta mil, entre los milisegundos que separan los dos últimos latidos.","Pero un solo intervalo malo hace saltar la frecuencia de setenta y dos a ciento cuarenta.","Por eso guardamos los últimos diez intervalos en un arreglo circular: al llegar al final, vuelve a la posición cero y pisa el más viejo.","Y usamos la mediana, no el promedio. Con ochocientos treinta, ochocientos cuarenta, ochocientos veinte, un falso cuatrocientos, y ochocientos treinta y cinco, el promedio cae a setecientos cuarenta y cinco. La mediana sigue en ochocientos treinta.","Se ordena una copia y se toma el del medio. Sesenta mil entre ochocientos treinta: setenta y dos latidos por minuto."]},{"id":"estable","parte":"8 · ¿Cuándo confiar?","titulo":"lecturaEstable y «Señal débil»","visual":{"tipo":"estable","estados":[{"modo":"tomar"},{"modo":"basura"},{"modo":"banda"},{"modo":"pantallas"}]},"codigo":[{"desde":2,"tipo":"final","titulo":"lecturaEstable (líneas 106–116)","inicio":106,"texto":"bool lecturaEstable() {\n  if (nIbis \u003c 5) return false;\n  int med = medianaIBI();\n  int fuera = 0;\n  for (...) {\n    if (|ibis[k] - med| > 15 % de med) fuera++;\n  }\n  return fuera \u003c= 1;     // todos menos uno\n}","resaltar":[2,6,8]},{"desde":3,"tipo":"final","titulo":"Al terminar la medición (líneas 465–469)","inicio":465,"texto":"if (!lecturaEstable()) {   // no hay FC confiable\n  avisoHasta = ahora + T_AVISO;   // \"Senal debil\" 2 s\n  irA(etapa);                     // se repite\n  tEtapa = avisoHasta;\n}","resaltar":[1,3]}],"pantalla":"Un reloj de 20 s que llega a cero y toma la FC que haya. Luego una lectura «basura» con puntos dispersos. Luego los intervalos como puntos alrededor de la mediana, con una banda verde de ±15 %. Al final, dos pantallas OLED: «Midiendo...» y «Señal débil».","frases":["¿Cuándo confiamos en esa frecuencia? Lo obvio: a los veinte segundos, tomar la que haya.","Pero si la persona se movió, ese número es basura, y quedaría guardado como frecuencia en reposo.","La función lecturaEstable exige al menos cinco intervalos, y que todos menos uno estén a más o menos quince por ciento de la mediana.","Mientras no se cumple, la pantalla dice Midiendo. Y si al terminar no es estable, muestra Señal débil, y repite la medición."]},{"id":"pantalla","parte":"9 · La pantalla","titulo":"Dibujar sin dejar solo al sensor","visual":{"tipo":"oled","estados":[{"modo":"cada200"},{"modo":"franjas"},{"modo":"franjas","leer":true},{"modo":"franjas","leer":true,"copia":true}]},"codigo":[{"desde":0,"tipo":"final","titulo":"5 veces por segundo (líneas 498–501)","inicio":498,"texto":"if (ahora - ultimoDibujo >= 200) {\n  ultimoDibujo = ahora;\n  dibujarPantalla();\n}","resaltar":[1]},{"desde":1,"tipo":"final","titulo":"Modo página (líneas 322–408)","inicio":322,"texto":"oled.firstPage();\ndo {\n  ... dibujar la etapa ...\n  leerSensor();   // entre franja y franja\n} while (oled.nextPage());","resaltar":[1,2,5]},{"desde":2,"tipo":"final","titulo":"Modo página (líneas 322–408)","inicio":322,"texto":"oled.firstPage();\ndo {\n  ... dibujar la etapa ...\n  leerSensor();   // entre franja y franja\n} while (oled.nextPage());","resaltar":[4]},{"desde":3,"tipo":"final","titulo":"Copiar antes de dibujar (líneas 311–319)","inicio":311,"texto":"unsigned long ahora = millis();\nint e = etapa;\nbool dedo = hayDedo;\nbool estable = lecturaEstable();\nint fc = bpm;\n...","resaltar":[2,3,4,5]}],"pantalla":"Una OLED de 128 × 64 que se redibuja cada 200 ms. Luego se divide en 8 franjas que se pintan una tras otra (memoria: 1 KB contra 128 bytes). Entre franja y franja parpadea una pastilla «leerSensor()». Al final, una tarjeta «copia de los datos» al inicio del dibujo.","frases":["Falta la pantalla. Lo obvio: dibujarla en cada vuelta. Pero dibujar es lento, y deja al sensor sin atender. Así que se dibuja solo cada doscientos milisegundos: cinco veces por segundo basta para el ojo.","La pantalla completa necesita un kilobyte, y el Nano tiene dos en total. Por eso se usa el modo página: se dibuja en ocho franjas, una tras otra, con solo ciento veintiocho bytes.","Pero mientras se dibujan las ocho franjas, nadie lee el sensor. Solución: leerSensor va dentro del dibujo, entre franja y franja.","Y como los datos pueden cambiar a mitad del dibujo, al empezar se copian, y se dibuja con las copias. Así todas las franjas muestran lo mismo."]},{"id":"setup","parte":"10 · El arranque","titulo":"setup: comprobar antes de empezar","visual":{"tipo":"tarjetas","tarjetas":[{"titulo":"¿Sensor mal conectado?","texto":"El programa no debe seguir como si nada.","color":"rojo"},{"titulo":"«MAX30102 no»","texto":"Muestra los pines a revisar (A4, A5, 5V, GND) y se detiene.","color":"amarillo"},{"titulo":"400 ÷ 4 = 100 muestras/s","texto":"Justo los 10 ms por muestra que todo lo anterior supone.","color":"verde"}]},"codigo":[{"desde":1,"tipo":"final","titulo":"Líneas 435–439","inicio":435,"texto":"if (!sensor.begin(Wire, I2C_SPEED_FAST)) {\n  mensaje(\"MAX30102 no\", \"Revisa A4, A5, 5V, GND\");\n  while (true) { }         // se queda aquí\n}","resaltar":[1,2,3]},{"desde":2,"tipo":"final","titulo":"Línea 442","inicio":442,"texto":"// 400 muestras/s, promedio de 4 -> 100 muestras/s útiles\nsensor.setup(0x1F, 4, 2, 400, 411, 4096);","resaltar":[2]}],"pantalla":"Tres tarjetas: el problema del sensor mal conectado, el mensaje «MAX30102 no» y la cuenta 400 ÷ 4 = 100 muestras por segundo.","frases":["Por último, el arranque. Si el sensor está mal conectado, el programa no debe seguir como si nada.","Si sensor punto begin falla, la pantalla dice MAX30102 no, con los pines que hay que revisar, y se detiene.","Y el sensor se configura a cuatrocientas muestras por segundo, promediadas de cuatro en cuatro: cien muestras útiles por segundo. Justo los diez milisegundos que todo lo anterior supone."]},{"id":"resumen","parte":"Resumen","titulo":"Cada ajuste resolvió un problema","visual":{"tipo":"tabla","filas":[{"desde":0,"problema":"Pin al aire · mil veces · rebote","solucion":"INPUT_PULLUP · estadoAnterior · 50 ms"},{"desde":1,"problema":"Un botón, muchas funciones","solucion":"Máquina de estados + irA()"},{"desde":1,"problema":"delay() congela todo","solucion":"millis() y restar horas"},{"desde":1,"problema":"Decimales, int pequeño, ÷ 0","solucion":"Centésimas, long, if t == 0"},{"desde":2,"problema":"Solo 4 muestras en la librería","solucion":"while(available), sin delay"},{"desde":2,"problema":"Ruido · deriva · tamaños distintos","solucion":"EMA · pendiente − tendencia · envolvente 50 %"},{"desde":2,"problema":"Contar varias veces · fantasmas","solucion":"Bandera «arriba» · refractario"},{"desde":3,"problema":"Un intervalo malo cambia la FC","solucion":"10 IBI + mediana"},{"desde":3,"problema":"Guardar una FC basura","solucion":"lecturaEstable() + «Señal débil»"},{"desde":3,"problema":"Poca RAM, sensor desatendido","solucion":"Modo página + leer entre franjas"}]},"codigo":[],"pantalla":"Tabla de dos columnas, «Problema» y «Solución en el código», que se llena por grupos. Al final, la frase: «Casi todo lo raro del código existe porque la versión simple falló en un caso concreto».","frases":["Resumamos. Botón: pull-up, detectar el cambio, y antirrebote.","Etapas: una máquina de estados con irA. Tiempo: millis, nunca delay. Velocidad: enteros en centésimas, y long.","Sensor: vaciar el búfer siempre. Latidos: suavizar, mirar la pendiente, un umbral que se adapta, la bandera y el período refractario.","Frecuencia: diez intervalos y la mediana, solo cuando la lectura es estable. Pantalla: modo página, leyendo el sensor entre franjas.","La lección de fondo: casi todo lo raro del código existe porque la versión simple falló en un caso concreto."]},{"id":"falta","parte":"Lo que sigue","titulo":"Lo que este código aún no hace","visual":{"tipo":"tarjetas","tarjetas":[{"titulo":"Este programa aún no cumple toda la rúbrica","texto":"","color":"azul"},{"titulo":"Arritmia en reposo → «no corras»","texto":"Hoy, con un ritmo irregular, repite «Señal débil» sin fin.","color":"rojo"},{"titulo":"El detector ya existe","texto":"La irregularidad que mide lecturaEstable() es casi un detector de arritmia: falta usarla para decidir.","color":"verde"},{"titulo":"Faltan","texto":"Aumento de FC · evaluación (Buena / Regular / Mala) · arritmia después · línea CSV.","color":"amarillo"},{"titulo":"Gracias por ver","texto":"","color":"azul"}]},"codigo":[],"pantalla":"Tarjetas que aparecen una por una: lo que aún no cumple la rúbrica, la idea de usar lecturaEstable() como detector de arritmia y la lista de pendientes. Cierre: «Gracias por ver».","frases":["Este programa todavía no hace todo lo que pide la rúbrica.","No recomienda no correr si hay arritmia en reposo. Peor: con un ritmo irregular, la lectura nunca es estable, y repite Señal débil sin fin.","Pero ese detector de irregularidad ya es casi un detector de arritmia. Solo falta usarlo para decidir, en lugar de repetir.","También faltan el aumento de la frecuencia, la evaluación de la condición física, la arritmia después de correr, y la línea CSV para la tabla de pruebas. Eso es lo que sigue.","Gracias por ver."]}]};</script>
+<script>
+"use strict";
+// =====================================================================
+//  Utilidades
+// =====================================================================
+const C = {teal:'#00878A', oro:'#d4af37', rojo:'#d62828', azul:'#1565c0', amarillo:'#FFDE85',
+  verde:'#2e7d32', naranja:'#ef6c00', gris:'#8a8f94', tinta:'#1f2328', morado:'#6a1b9a', claro:'#f4f6f7'};
+const NS = 'http://www.w3.org/2000/svg';
+const FUENTE = '"Segoe UI", Arial, sans-serif';
+const MONO = 'Consolas, "Cascadia Mono", monospace';
+
+function h(tag, attrs, padre, html){
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'style') e.style.cssText = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  if (html != null) e.innerHTML = html;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+function s(tag, attrs, padre, texto){
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (texto != null) e.textContent = texto;
+  if (padre) padre.appendChild(e);
+  return e;
+}
+let contadorSVG = 0;
+function svgConFlechas(cont, W, H){
+  const r = s('svg', {viewBox:`0 0 ${W} ${H}`, width:W, height:H}, cont);
+  const id = 'm' + (++contadorSVG);
+  const defs = s('defs', null, r);
+  const fl = {};
+  for (const [nombre, col] of [['gris', '#6b7378'], ['teal', C.teal], ['rojo', C.rojo], ['azul', C.azul], ['verde', C.verde]]){
+    const m = s('marker', {id:id+nombre, viewBox:'0 0 10 10', refX:8, refY:5, markerWidth:6, markerHeight:6, orient:'auto-start-reverse'}, defs);
+    s('path', {d:'M0,0 L10,5 L0,10 z', fill:col}, m);
+    fl[nombre] = `url(#${id+nombre})`;
+  }
+  return {r, fl};
+}
+function lienzo(cont, W, H){
+  const cv = h('canvas', {width:W, height:H}, cont);
+  return {cv, ctx: cv.getContext('2d')};
+}
+function revelar(raiz, b){
+  raiz.querySelectorAll('[data-desde]').forEach(n => {
+    const d = +n.dataset.desde, ha = n.dataset.hasta;
+    n.classList.toggle('on', b >= d && (ha === undefined || b < +ha));
+  });
+}
+function gauss(x, c, sg){ const z = (x - c) / sg; return Math.exp(-0.5 * z * z); }
+function azar(semilla){
+  let a = semilla >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function hash01(k){ const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function txt(ctx, str, x, y, o = {}){
+  ctx.font = `${o.peso || 600} ${o.tam || 24}px ${o.fuente || FUENTE}`;
+  ctx.fillStyle = o.color || C.tinta; ctx.textAlign = o.alin || 'left';
+  ctx.textBaseline = o.base || 'alphabetic'; ctx.fillText(str, x, y);
+}
+function lin(ctx, x1, y1, x2, y2, color, w = 3, dash){
+  ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = w;
+  ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+}
+function caja(ctx, x, y, w, hh, r, relleno, borde, grosor = 3){
+  ctx.beginPath(); ctx.roundRect(x, y, w, hh, r);
+  if (relleno){ ctx.fillStyle = relleno; ctx.fill(); }
+  if (borde){ ctx.strokeStyle = borde; ctx.lineWidth = grosor; ctx.stroke(); }
+}
+function circ(ctx, x, y, r, relleno, borde, grosor = 3){
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (relleno){ ctx.fillStyle = relleno; ctx.fill(); }
+  if (borde){ ctx.strokeStyle = borde; ctx.lineWidth = grosor; ctx.stroke(); }
+}
+function equis(ctx, x, y, r, color, w = 5){ lin(ctx, x - r, y - r, x + r, y + r, color, w); lin(ctx, x - r, y + r, x + r, y - r, color, w); }
+function mediana(arr){
+  if (!arr.length) return 0;
+  const c = [...arr].sort((a, b) => a - b); return c[Math.floor(c.length / 2)];
+}
+function miles(n){ return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+// =====================================================================
+//  Modelo de la señal del pulso (PPG) y el detector del programa real
+// =====================================================================
+function crearModeloPPG(semilla){
+  const r = azar(semilla), inicios = [0], periodos = [];
+  function asegurar(t){
+    while (inicios[inicios.length - 1] <= t + 2000){
+      const k = periodos.length;
+      const p = 833 + 28 * Math.sin(k * 0.9) + (r() - 0.5) * 30;
+      periodos.push(p); inicios.push(inicios[inicios.length - 1] + p);
+    }
+  }
+  function latidoEn(t){
+    asegurar(t);
+    let lo = 0, hi = periodos.length - 1;
+    while (lo < hi){ const m = (lo + hi + 1) >> 1; if (inicios[m] <= t) lo = m; else hi = m - 1; }
+    return {k: lo, fase: (t - inicios[lo]) / periodos[lo], inicio: inicios[lo]};
+  }
+  return {latidoEn, inicios, asegurar};
+}
+function formaPulso(f, dicrota){
+  // con «dicrota», el segundo bultito se exagera para que se vea el latido fantasma
+  return gauss(f, 0.18, 0.06) + (dicrota ? 0.95 * gauss(f, 0.50, 0.06) : 0.22 * gauss(f, 0.42, 0.06));
+}
+const AMPLITUD_MINIMA = 20;
+function nuevoDetector(){
+  return {filtroListo:false, suave:0, hist:new Float64Array(20), pos:0, tendencia:0, envolvente:0,
+    alturaTipica:0, picoLatido:0, latidoAceptado:false, arriba:false, ultimoLatido:0, ibis:[], bpm:0};
+}
+// Copia de procesarMuestra() de paso5_velocidad.ino (líneas 118–165)
+function procesar(d, v, ahora, op){
+  if (!d.filtroListo){ d.filtroListo = true; d.suave = v; d.hist.fill(v); d.tendencia = 0; }
+  d.suave += 0.05 * (v - d.suave);
+  let pulso = d.suave - d.hist[d.pos];
+  d.hist[d.pos] = d.suave; d.pos = (d.pos + 1) % 20;
+  d.tendencia += 0.01 * (pulso - d.tendencia);
+  pulso -= d.tendencia;
+  const res = {suave: d.suave, pulso, ev: null};
+  if (d.alturaTipica > 0 && pulso > 3 * d.alturaTipica){
+    Object.assign(res, {env: d.envolvente, ref: d.envolvente, arriba: d.arriba, piso: 0.7 * d.alturaTipica, ev: 'salto', bpm: d.bpm});
+    return res;
+  }
+  if (pulso > d.envolvente) d.envolvente = pulso; else d.envolvente *= 0.99;
+  let ref = d.envolvente;
+  if (op.piso && ref < 0.7 * d.alturaTipica) ref = 0.7 * d.alturaTipica;
+  if (op.sinBandera){
+    if (ref > AMPLITUD_MINIMA && pulso > 0.5 * ref) res.ev = 'tick';
+  } else if (!d.arriba && ref > AMPLITUD_MINIMA && pulso > 0.5 * ref){
+    d.arriba = true; d.picoLatido = pulso; d.latidoAceptado = false;
+    const ibi = ahora - d.ultimoLatido, med = mediana(d.ibis);
+    const muyPronto = ibi < 300 || (d.ibis.length >= 4 && ibi < med * 0.6);
+    if (d.ultimoLatido === 0 || ibi > 2000){ d.ultimoLatido = ahora; res.ev = 'primero'; }
+    else if (!muyPronto || op.sinRefractario){
+      d.ibis.push(ibi); if (d.ibis.length > 10) d.ibis.shift();
+      d.bpm = Math.round(60000 / mediana(d.ibis)); d.ultimoLatido = ahora; d.latidoAceptado = true;
+      res.ev = muyPronto ? 'fantasma' : 'ok';
+    } else res.ev = 'rechazado';
+    res.refr = Math.max(300, d.ibis.length >= 4 ? 0.6 * mediana(d.ibis) : 0);
+  }
+  if (d.arriba && pulso > d.picoLatido) d.picoLatido = pulso;
+  if (d.arriba && pulso < 0){
+    d.arriba = false;
+    if (d.latidoAceptado) d.alturaTipica = d.alturaTipica === 0 ? d.picoLatido : 0.75 * d.alturaTipica + 0.25 * d.picoLatido;
+  }
+  if (d.ultimoLatido !== 0 && ahora - d.ultimoLatido > 3000){
+    d.ibis = []; d.bpm = 0; d.ultimoLatido = 0; d.alturaTipica = 0; d.envolvente = 0;
+  }
+  Object.assign(res, {env: d.envolvente, ref, arriba: d.arriba, piso: 0.7 * d.alturaTipica, bpm: d.bpm});
+  return res;
+}
+
+// =====================================================================
+//  Visuales: cada uno devuelve {beat(b), frame(t)}
+// =====================================================================
+const VIS = {};
+
+// ---------- Portada ----------
+VIS.portada = function(cont, esc, W, H){
+  const {r, fl} = svgConFlechas(cont, W, H);
+  const g0 = s('g', {'data-desde':0}, r);
+  s('text', {x:W/2, y:150, 'text-anchor':'middle', 'font-size':64, 'font-weight':800, fill:C.tinta}, g0, DATOS.titulo);
+  s('text', {x:W/2, y:208, 'text-anchor':'middle', 'font-size':30, fill:'#5f676c'}, g0, DATOS.subtitulo);
+
+  const g1 = s('g', {'data-desde':1, 'data-hasta':3}, r);
+  const pasos = ['Pulso en reposo', 'Correr 100 m ida y vuelta', 'Pulso después', 'Velocidad y evaluación'];
+  const pw = 370, gap = 60, x0 = (W - (4 * pw + 3 * gap)) / 2;
+  pasos.forEach((p, i) => {
+    const x = x0 + i * (pw + gap);
+    s('rect', {x, y:290, width:pw, height:76, rx:38, fill:'#e0f2f1', stroke:C.teal, 'stroke-width':3}, g1);
+    s('text', {x:x + pw/2, y:338, 'text-anchor':'middle', 'font-size':28, 'font-weight':700, fill:C.tinta}, g1, p);
+    if (i < 3) s('line', {x1:x + pw + 8, y1:328, x2:x + pw + gap - 8, y2:328, stroke:C.teal, 'stroke-width':4, 'marker-end':fl.teal}, g1);
+  });
+
+  const g2 = s('g', {'data-desde':2, 'data-hasta':3}, r);
+  const cw = 360, cx0 = (W - 4 * cw) / 2;
+  const piezas = [
+    (x) => { s('rect', {x:x+40, y:440, width:280, height:110, rx:10, fill:C.teal}, g2);
+      for (let i = 0; i < 15; i++){ s('rect', {x:x+52+i*17.5, y:432, width:10, height:12, fill:C.oro}, g2); s('rect', {x:x+52+i*17.5, y:546, width:10, height:12, fill:C.oro}, g2); }
+      s('rect', {x:x+140, y:468, width:60, height:54, rx:4, fill:'#1d2b2b'}, g2);
+      s('text', {x:x+cw/2, y:620, 'text-anchor':'middle', 'font-size':28, 'font-weight':700}, g2, 'Arduino Nano'); },
+    (x) => { s('rect', {x:x+115, y:425, width:130, height:140, rx:10, fill:C.morado}, g2);
+      s('rect', {x:x+158, y:470, width:44, height:44, rx:4, fill:'#222'}, g2);
+      const led = s('circle', {cx:x+180, cy:492, r:9, fill:'#ff3b30'}, g2);
+      s('animate', {attributeName:'opacity', values:'1;.25;1', dur:'0.83s', repeatCount:'indefinite'}, led);
+      s('text', {x:x+cw/2, y:620, 'text-anchor':'middle', 'font-size':28, 'font-weight':700}, g2, 'Sensor MAX30102'); },
+    (x) => { s('rect', {x:x+50, y:430, width:260, height:130, rx:8, fill:'#111'}, g2);
+      s('text', {x:x+cw/2, y:515, 'text-anchor':'middle', 'font-size':52, 'font-family':MONO, 'font-weight':700, fill:'#9fe7ff'}, g2, '72 lpm');
+      s('text', {x:x+cw/2, y:620, 'text-anchor':'middle', 'font-size':28, 'font-weight':700}, g2, 'Pantalla OLED'); },
+    (x) => { s('rect', {x:x+120, y:430, width:120, height:120, rx:14, fill:'#4a4f54'}, g2);
+      s('circle', {cx:x+180, cy:490, r:40, fill:'#1e88e5'}, g2);
+      s('text', {x:x+cw/2, y:620, 'text-anchor':'middle', 'font-size':28, 'font-weight':700}, g2, 'Un solo botón'); },
+  ];
+  piezas.forEach((f, i) => f(cx0 + i * cw));
+
+  const g3 = s('g', {'data-desde':3}, r);
+  const etapas = [['Lo obvio', '#eceff1', '#78909c'], ['¿Qué falla?', '#fdecec', C.rojo], ['El ajuste', '#e8f5e9', C.verde]];
+  const bw = 380, bgap = 140, bx0 = (W - (3 * bw + 2 * bgap)) / 2;
+  etapas.forEach(([t, f, b], i) => {
+    const x = bx0 + i * (bw + bgap);
+    const gg = s('g', {class:'ciclo', style:`animation-delay:${i}s`}, g3);
+    s('rect', {x, y:330, width:bw, height:130, rx:22, fill:f, stroke:b, 'stroke-width':5}, gg);
+    s('text', {x:x + bw/2, y:410, 'text-anchor':'middle', 'font-size':44, 'font-weight':800, fill:b}, gg, t);
+    if (i < 2) s('line', {x1:x + bw + 14, y1:395, x2:x + bw + bgap - 14, y2:395, stroke:'#6b7378', 'stroke-width':5, 'marker-end':fl.gris}, g3);
+  });
+  const xa = bx0 + 2 * bw + 2 * bgap - bw/2, xb = bx0 + bw/2;
+  s('path', {d:`M${xa},470 C${xa},600 ${xb},600 ${xb},470`, fill:'none', stroke:'#6b7378', 'stroke-width':5, 'stroke-dasharray':'12 10', 'marker-end':fl.gris}, g3);
+  s('text', {x:W/2, y:600, 'text-anchor':'middle', 'font-size':30, fill:'#5f676c'}, g3, '…y otra vez, hasta que funcione bien');
+  return {beat: b => revelar(r, b)};
+};
+
+// ---------- El loop: tres cosas ----------
+VIS.bucle = function(cont, esc, W, H){
+  const {r} = svgConFlechas(cont, W, H);
+  const cx = W/2, cy = H/2 + 10, R = Math.min(W, H) * 0.34;
+  s('circle', {cx, cy, r:R, fill:'none', stroke:'#cfd8dc', 'stroke-width':12}, r);
+  s('text', {x:cx, y:cy - 4, 'text-anchor':'middle', 'font-size':58, 'font-family':MONO, 'font-weight':700, fill:C.teal}, r, 'loop()');
+  s('text', {x:cx, y:cy + 42, 'text-anchor':'middle', 'font-size':24, fill:'#5f676c'}, r, 'se repite miles de veces por segundo');
+  const items = [['Leer el botón', -90], ['Leer el sensor', 30], ['Mostrar en la pantalla', 150]];
+  const punto = s('circle', {r:16, fill:C.teal}, r);   // va debajo de las cajas
+  const grupos = items.map(([t, ang]) => {
+    const a = ang * Math.PI / 180, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+    const g = s('g', null, r);
+    s('rect', {class:'cajaE', x:x - 200, y:y - 48, width:400, height:96, rx:20}, g);
+    s('text', {x, y:y + 11, 'text-anchor':'middle', 'font-size':32, 'font-weight':700}, g, t);
+    return {g, ang};
+  });
+  const etq = s('g', {'data-desde':2}, r);
+  s('text', {x:cx + 215, y:cy - R + 10, 'font-size':30, 'font-weight':800, fill:C.naranja}, etq, '← empezamos aquí');
+  let fijo = false;
+  return {
+    beat(b){ revelar(r, b); fijo = b >= 2; },
+    frame(t){
+      const ang = fijo ? -90 : (-90 + (t / 1000) * 120) % 360;
+      const a = ang * Math.PI / 180;
+      punto.setAttribute('cx', cx + R * Math.cos(a)); punto.setAttribute('cy', cy + R * Math.sin(a));
+      grupos.forEach(gr => {
+        let d = Math.abs(((ang - gr.ang) % 360 + 540) % 360 - 180);
+        gr.g.classList.toggle('activo', d < 35);
+      });
+    }
+  };
+};
+
+// ---------- El botón: circuito + osciloscopio ----------
+VIS.boton = function(cont, esc, W, H){
+  const {ctx} = lienzo(cont, W, H);
+  let st = esc.visual.estados[0];
+  let contIf = 0, pulsaciones = 0, prevPres = false, tPrev = 0;
+  const VENT = 4; // segundos visibles
+  function periodo(){ return st.senal === 'mantener' ? 3 : 2.6; }
+  function presionado(seg){
+    const ph = seg % periodo();
+    return st.senal === 'mantener' ? (ph > 1.0 && ph < 2.2) : (ph > 1.0 && ph < 1.7);
+  }
+  function nivel(seg){ // 1 = HIGH, 0 = LOW, 0.5 = al aire
+    if (presionado(seg)) return 0;
+    if (st.senal === 'ruido') return hash01(Math.floor(seg * 14)) > 0.5 ? 1 : 0;
+    return 1;
+  }
+  function circuito(pres, seg){
+    caja(ctx, 60, 30, 300, 250, 18, C.teal);
+    caja(ctx, 105, 110, 90, 70, 6, '#1d2b2b');
+    txt(ctx, 'Arduino Nano', 80, 262, {tam:24, color:'#fff', peso:700});
+    const pines = [['D2', 150], ['GND', 240]];
+    pines.forEach(([n, y]) => { ctx.fillStyle = C.oro; ctx.fillRect(352, y - 10, 20, 20); txt(ctx, n, 342, y + 8, {tam:20, color:'#fff', peso:700, alin:'right'}); });
+    const flotante = st.circuito === 'aire' && !pres;
+    const nv = nivel(seg);
+    let colD2 = '#333', dash = null;
+    if (st.circuito === 'pullup') colD2 = pres ? C.azul : C.rojo;
+    if (st.circuito === 'aire') colD2 = flotante ? C.gris : C.azul;
+    if (flotante) dash = [12, 10];
+    if (st.circuito === 'pullup'){
+      lin(ctx, 300, 58, 300, 80, C.rojo, 4); lin(ctx, 285, 58, 315, 58, C.rojo, 4);
+      txt(ctx, '5 V', 300, 52, {tam:18, color:'#fff', peso:800, alin:'center'});
+      caja(ctx, 290, 80, 20, 52, 2, C.amarillo, '#222', 2);
+      lin(ctx, 300, 132, 300, 150, colD2, 4); lin(ctx, 300, 150, 352, 150, colD2, 4);
+      circ(ctx, 300, 150, 7, '#43a047');
+      txt(ctx, 'R interna', 278, 102, {tam:17, color:'#fff', peso:600, alin:'right'});
+      txt(ctx, '(20–50 kΩ)', 278, 122, {tam:15, color:'#e0f2f1', peso:500, alin:'right'});
+    }
+    lin(ctx, 372, 150, 700, 150, colD2, 5, dash); lin(ctx, 700, 150, 700, 185, colD2, 5, dash);
+    if (flotante) txt(ctx, '¿ ? ¿ ?', 530, 136, {tam:30, color:C.gris, peso:800, alin:'center'});
+    circ(ctx, 700, 185, 6, '#222'); circ(ctx, 700, 235, 6, '#222');
+    if (pres) lin(ctx, 700, 185, 700, 235, '#222', 5); else lin(ctx, 700, 185, 738, 226, '#222', 5);
+    txt(ctx, pres ? 'PULSADO' : 'SUELTO', 760, 216, {tam:24, peso:800, color:pres ? C.azul : '#555'});
+    lin(ctx, 700, 235, 700, 250, C.azul, 5); lin(ctx, 700, 250, 372, 240, C.azul, 5);
+    if (st.circuito === 'aire' || st.circuito === 'ninguno') lin(ctx, 372, 240, 372, 240, C.azul, 1);
+    if (st.circuito === 'pullup') txt(ctx, 'pinMode(BTN, INPUT_PULLUP)', 450, 290, {tam:22, fuente:MONO, color:C.teal, peso:700});
+    if (st.circuito === 'aire') txt(ctx, 'Suelto: el pin no está conectado a nada', 410, 290, {tam:22, color:C.gris, peso:600});
+  }
+  function osciloscopio(seg){
+    const x0 = 120, x1 = W - 30, yA = 360, yB = 610, yH = 390, yL = 580;
+    caja(ctx, 30, 330, W - 50, 340, 14, '#fafbfc', '#dfe4e7', 2);
+    txt(ctx, 'HIGH', 40, yH + 8, {tam:22, color:C.rojo, peso:800});
+    txt(ctx, 'LOW', 40, yL + 8, {tam:22, color:C.azul, peso:800});
+    lin(ctx, x0, yH, x1, yH, '#f1d4d4', 1, [6, 6]); lin(ctx, x0, yL, x1, yL, '#d4e1f1', 1, [6, 6]);
+    const px = x1 - x0; let prevY = null, prevNv = null; let marcasVerdes = [];
+    for (let i = 0; i <= px; i += 2){
+      const tt = seg - (px - i) / px * VENT; if (tt < 0) continue;
+      const nv = nivel(tt), y = nv === 1 ? yH : yL;
+      const flot = st.senal === 'ruido' && !presionado(tt);
+      const col = flot ? C.gris : (nv === 1 ? C.rojo : C.azul);
+      if (prevY !== null){ lin(ctx, x0 + i - 2, prevY, x0 + i, prevY, col, 5); if (y !== prevY) lin(ctx, x0 + i, prevY, x0 + i, y, col, 3); }
+      if (st.marcas === 'todas' && nv === 0 && i % 8 === 0) lin(ctx, x0 + i, yL - 34, x0 + i, yL - 14, C.rojo, 2);
+      if (prevNv === 1 && nv === 0 && !flot) marcasVerdes.push(x0 + i);
+      prevY = y; prevNv = nv;
+    }
+    if (st.marcas === 'flanco') marcasVerdes.forEach(x => {
+      ctx.beginPath(); ctx.moveTo(x, yL - 40); ctx.lineTo(x - 14, yL - 66); ctx.lineTo(x + 14, yL - 66); ctx.closePath(); ctx.fillStyle = C.verde; ctx.fill();
+    });
+    if (st.circuito === 'aire') txt(ctx, 'al aire: a veces HIGH, a veces LOW', W/2 + 40, 655, {tam:22, color:C.gris, peso:700, alin:'center'});
+    if (st.etiquetas){
+      caja(ctx, W - 380, 440, 330, 80, 10, '#fff', '#dfe4e7', 2);
+      txt(ctx, 'Suelto  → HIGH', W - 360, 473, {tam:24, color:C.rojo, peso:800});
+      txt(ctx, 'Pulsado → LOW', W - 360, 505, {tam:24, color:C.azul, peso:800});
+    }
+    if (st.senal === 'ideal') txt(ctx, 'Lo que esperamos leer', W/2 + 40, 655, {tam:22, color:'#5f676c', peso:700, alin:'center'});
+    if (st.marcas === 'todas') txt(ctx, `el if se cumplió ${miles(contIf)} veces`, W - 50, 655, {tam:28, color:C.rojo, peso:800, alin:'right'});
+    if (st.marcas === 'flanco') txt(ctx, `pulsaciones: ${pulsaciones}`, W - 50, 655, {tam:28, color:C.verde, peso:800, alin:'right'});
+  }
+  // rebote: vista ampliada de 100 ms
+  const BORDES = [20, 22.5, 24, 26.5, 28, 30, 31]; // ms: bajada, subida, ...
+  function nivelRebote(ms){ let nv = 1; for (const b of BORDES){ if (ms >= b) nv = 1 - nv; else break; } return nv; }
+  function rebote(tseg){
+    const ciclo = tseg % 4.5, p = Math.min(1, ciclo / 2.5), msMax = p * 100;
+    const x0 = 120, x1 = W - 40, yH = 390, yL = 580, mx = ms => x0 + ms / 100 * (x1 - x0);
+    caja(ctx, 30, 330, W - 50, 340, 14, '#fafbfc', '#dfe4e7', 2);
+    txt(ctx, 'HIGH', 40, yH + 8, {tam:22, color:C.rojo, peso:800}); txt(ctx, 'LOW', 40, yL + 8, {tam:22, color:C.azul, peso:800});
+    if (st.ventana && msMax > 20){
+      ctx.fillStyle = 'rgba(255,222,133,.45)'; ctx.fillRect(mx(20), 345, mx(Math.min(70, msMax)) - mx(20), 300);
+      if (msMax > 45) txt(ctx, '50 ms: se ignoran los cambios', mx(45), 372, {tam:22, peso:800, color:'#8a6d00', alin:'center'});
+    }
+    for (let ms = 0; ms <= 100; ms += 10){ lin(ctx, mx(ms), 625, mx(ms), 635, '#9aa3a8', 2); txt(ctx, ms + ' ms', mx(ms), 658, {tam:17, color:'#6b7378', alin:'center', peso:500}); }
+    let prevY = null;
+    for (let ms = 0; ms <= msMax; ms += 0.1){
+      const nv = nivelRebote(ms), y = nv ? yH : yL, x = mx(ms);
+      if (prevY !== null){ lin(ctx, x - (x1 - x0) / 1000, prevY, x, prevY, nv ? C.rojo : C.azul, 5); if (y !== prevY) lin(ctx, x, prevY, x, y, '#555', 3); }
+      prevY = y;
+    }
+    const caidas = [20, 24, 28, 31].filter(b => b <= msMax);
+    let cuenta = 0;
+    caidas.forEach((b, i) => {
+      const cuenta1 = st.marcas === 'rebotes' || (st.marcas === 'primera' && i === 0);
+      if (!st.marcas) return;
+      const x = mx(b), col = cuenta1 ? (st.marcas === 'primera' ? C.verde : C.rojo) : '#b0b7bb';
+      ctx.beginPath(); ctx.moveTo(x, yL - 40); ctx.lineTo(x - 12, yL - 64); ctx.lineTo(x + 12, yL - 64); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      if (cuenta1) cuenta++;
+    });
+    if (msMax > 12 && msMax < 40 && !st.marcas) txt(ctx, 'el metal vibra', mx(26), 360, {tam:24, peso:800, color:'#555', alin:'center'});
+    if (st.marcas === 'rebotes') txt(ctx, `pulsaciones contadas: ${cuenta}  ✗`, W - 60, 520, {tam:30, peso:800, color:C.rojo, alin:'right'});
+    if (st.contador) txt(ctx, `pulsaciones contadas: ${cuenta}  ✓`, W - 60, 520, {tam:30, peso:800, color:C.verde, alin:'right'});
+    txt(ctx, 'Zoom: los primeros 100 ms después de pulsar', W/2 + 40, 318, {tam:22, color:'#5f676c', peso:700, alin:'center'});
+  }
+  return {
+    beat(b){ st = esc.visual.estados[Math.min(b, esc.visual.estados.length - 1)]; if (st.marcas === 'flanco') pulsaciones = 0; },
+    frame(t){
+      const seg = t / 1000, dt = Math.max(0, seg - tPrev); tPrev = seg;
+      ctx.clearRect(0, 0, W, H);
+      if (st.senal === 'rebote'){ circuito(true, seg); rebote(seg); return; }
+      const pres = presionado(seg);
+      if (pres && !prevPres){ contIf = 0; if (st.marcas === 'flanco') pulsaciones++; }
+      if (pres) contIf += dt * 9000;
+      prevPres = pres;
+      circuito(pres, seg); osciloscopio(seg);
+    }
+  };
+};
+
+// ---------- Máquina de estados ----------
+VIS.etapas = function(cont, esc, W, H){
+  const {r, fl} = svgConFlechas(cont, W, H);
+  const gP = s('g', {'data-desde':0, 'data-hasta':1}, r);
+  s('rect', {x:W/2 - 90, y:H/2 - 140, width:180, height:180, rx:22, fill:'#4a4f54'}, gP);
+  s('circle', {cx:W/2, cy:H/2 - 50, r:62, fill:'#1e88e5'}, gP);
+  [[-260, -160], [230, -150], [-300, 40], [280, 60], [-160, 150], [170, 160]].forEach(([dx, dy], i) => {
+    const q = s('text', {x:W/2 + dx, y:H/2 + dy, 'text-anchor':'middle', 'font-size':80, 'font-weight':800, fill:C.naranja}, gP, '?');
+    s('animate', {attributeName:'opacity', values:'0.2;1;0.2', dur:'2s', begin:`${i * 0.3}s`, repeatCount:'indefinite'}, q);
+  });
+  s('text', {x:W/2, y:H - 70, 'text-anchor':'middle', 'font-size':36, 'font-weight':800}, gP, '¿Qué significa esta pulsación?');
+
+  const gL = s('g', {'data-desde':1, 'data-hasta':2}, r);
+  const preg = [['¿ya medí?', 140, 140], ['¿ya corrí?', W - 260, 180], ['¿está corriendo?', 220, 420], ['¿ya medí después?', W - 330, 470], ['¿mostré los resultados?', W/2 - 170, 290], ['¿hay dedo?', W/2 + 40, 600]];
+  const rnd = azar(3);
+  for (let i = 0; i < 14; i++){
+    const a = preg[i % preg.length], b = preg[(i * 3 + 1) % preg.length];
+    s('path', {d:`M${a[1] + 100},${a[2]} Q${rnd() * W},${rnd() * H} ${b[1] + 100},${b[2]}`, fill:'none', stroke:'#e57373', 'stroke-width':3}, gL);
+  }
+  preg.forEach(([t, x, y]) => { s('rect', {x, y:y - 36, width:t.length * 15 + 40, height:56, rx:12, fill:'#fff', stroke:C.rojo, 'stroke-width':3}, gL); s('text', {x:x + 20, y:y + 2, 'font-size':26, 'font-weight':700}, gL, t); });
+  s('text', {x:W/2, y:H - 30, 'text-anchor':'middle', 'font-size':54, 'font-weight':900, fill:C.rojo}, gL, 'un enredo');
+
+  const gD = s('g', {'data-desde':2}, r);
+  const nodos = [['INICIO', 'Pulsa para empezar'], ['MEDIR_REPOSO', 'mide 20 s'], ['LISTO', 'Pulsa y corre'], ['CORRIENDO', 'cronómetro'], ['MEDIR_DESPUES', 'mide 15 s'], ['RESULTADOS', 'FC, tiempo, velocidad']];
+  const disparo = ['botón', '20 s', 'botón', 'botón', '15 s', 'botón'];
+  const cx = W/2, cy = H/2 + 5, rx = W * 0.36, ry = H * 0.36, bw = 250, bh = 96;
+  const pos = nodos.map((_, i) => { const a = (-90 + i * 60) * Math.PI / 180; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+  const flechas = [];
+  pos.forEach((p, i) => {
+    const q = pos[(i + 1) % 6], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+    const ux = dx / L, uy = dy / L;
+    const borde = Math.min(Math.abs(ux) > 1e-6 ? bw / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? bh / 2 / Math.abs(uy) : 1e9) + 10;
+    const ln = s('line', {x1:p[0] + ux * borde, y1:p[1] + uy * borde, x2:q[0] - ux * borde, y2:q[1] - uy * borde, stroke:'#9aa3a8', 'stroke-width':4, 'marker-end':fl.gris}, gD);
+    const mxp = (p[0] + q[0]) / 2, myp = (p[1] + q[1]) / 2;
+    const ox = (mxp - cx) * 0.12, oy = (myp - cy) * 0.12;
+    s('text', {x:mxp + ox, y:myp + oy + 8, 'text-anchor':'middle', 'font-size':22, 'font-weight':800, fill:disparo[i] === 'botón' ? C.azul : '#6b7378'}, gD, disparo[i]);
+    flechas.push(ln);
+  });
+  const gNodos = pos.map((p, i) => {
+    const g = s('g', null, gD);
+    s('rect', {class:'cajaE', x:p[0] - bw/2, y:p[1] - bh/2, width:bw, height:bh, rx:16}, g);
+    s('text', {x:p[0], y:p[1] - 8, 'text-anchor':'middle', 'font-size':21, 'font-family':MONO, 'font-weight':700, fill:C.teal}, g, `${i} ${nodos[i][0]}`);
+    s('text', {x:p[0], y:p[1] + 26, 'text-anchor':'middle', 'font-size':22}, g, nodos[i][1]);
+    return g;
+  });
+  s('rect', {x:cx - 130, y:cy - 40, width:260, height:80, rx:14, fill:'#fff8e1', stroke:C.oro, 'stroke-width':4}, gD);
+  const vtxt = s('text', {x:cx, y:cy + 14, 'text-anchor':'middle', 'font-size':38, 'font-family':MONO, 'font-weight':700}, gD, 'etapa = 0');
+  let ciclo = false;
+  function activar(k){
+    gNodos.forEach((g, i) => g.classList.toggle('activo', i === k));
+    flechas.forEach((f, i) => { f.setAttribute('stroke', i === k && ciclo ? C.teal : '#9aa3a8'); f.setAttribute('marker-end', i === k && ciclo ? fl.teal : fl.gris); });
+    vtxt.textContent = `etapa = ${k}`;
+  }
+  activar(0);
+  return {
+    beat(b){ revelar(r, b); ciclo = !!esc.visual.estados[Math.min(b, 3)].ciclo; if (!ciclo) activar(0); },
+    frame(t){ if (ciclo) activar(Math.floor(t / 1500) % 6); }
+  };
+};
+
+// ---------- Tarjetas ----------
+VIS.tarjetas = function(cont, esc, W, H){
+  const tj = esc.visual.tarjetas;
+  const box = h('div', {class:'tarjetas', style:`max-width:${Math.min(W, 1300)}px`}, cont);
+  tj.forEach((t, i) => {
+    const d = h('div', {class:`tarjeta t-${t.color} sube`, 'data-desde': t.desde ?? i}, box);
+    h('h3', tj.length > 4 ? {style:'font-size:32px'} : null, d, t.titulo);
+    if (t.texto) h('p', null, d, t.texto);
+  });
+  return {beat: b => revelar(box, b)};
+};
+
+// ---------- Cronómetro: delay contra millis ----------
+VIS.cronometro = function(cont, esc, W, H){
+  const {ctx} = lienzo(cont, W, H);
+  let st = esc.visual.estados[0];
+  const x0 = 70, x1 = W - 30, T = 6, xs = seg => x0 + seg / T * (x1 - x0);
+  const PULS = [0.7, 2.45, 4.0, 5.15];
+  function enDelay(seg){ const k = Math.floor(seg / 1.08), r = seg - k * 1.08; return r > 0.08; }
+  return {
+    beat(b){ st = esc.visual.estados[Math.min(b, esc.visual.estados.length - 1)]; },
+    frame(t){
+      ctx.clearRect(0, 0, W, H);
+      const ciclo = (t / 1000) % 7.5, cab = Math.min(T, ciclo * 1.1);
+      // carril A: delay
+      txt(ctx, 'Con delay(1000)', x0, 60, {tam:30, peso:800, color:'#555'});
+      caja(ctx, x0, 80, x1 - x0, 130, 12, '#fafbfc', '#dfe4e7', 2);
+      for (let k = 0; k * 1.08 < cab; k++){
+        const a = k * 1.08, b = Math.min(cab, a + 0.08), c = Math.min(cab, a + 1.08);
+        ctx.fillStyle = '#66bb6a'; ctx.fillRect(xs(a), 105, xs(b) - xs(a), 80);
+        if (c > b){ ctx.fillStyle = '#cfd8dc'; ctx.fillRect(xs(b), 105, xs(c) - xs(b), 80);
+          if (c - b > 0.6) txt(ctx, 'congelado', (xs(b) + xs(c)) / 2, 153, {tam:22, peso:700, color:'#607d8b', alin:'center'}); }
+      }
+      PULS.filter(p => p < cab).forEach(p => {
+        ctx.fillStyle = C.naranja; ctx.fillRect(xs(p), 95, xs(p + 0.15) - xs(p), 10);
+        txt(ctx, '▼', xs(p + 0.07), 92, {tam:22, color:C.naranja, alin:'center'});
+        if (st.fallas && enDelay(p)) equis(ctx, xs(p + 0.07), 236, 12, C.rojo, 5);
+      });
+      if (st.fallas) txt(ctx, '✗ = pulsación perdida', x0, 274, {tam:22, peso:800, color:C.rojo});
+      // carril B: millis
+      if (st.millis){
+        txt(ctx, 'Con millis()', x0, 320, {tam:30, peso:800, color:C.teal});
+        caja(ctx, x0, 340, x1 - x0, 110, 12, '#fafbfc', '#dfe4e7', 2);
+        for (let sg = 0; sg < cab; sg += 0.035) lin(ctx, xs(sg), 365, xs(sg), 425, '#80cbc4', 2);
+        PULS.filter(p => p < cab).forEach(p => {
+          ctx.fillStyle = C.naranja; ctx.fillRect(xs(p), 352, xs(p + 0.15) - xs(p), 10);
+          txt(ctx, '✓', xs(p + 0.07), 490, {tam:34, peso:900, color:C.verde, alin:'center'});
+        });
+        txt(ctx, 'cada vuelta lee el botón y el sensor', x1, 512, {tam:20, peso:600, color:'#5f676c', alin:'right'});
+      }
+      lin(ctx, xs(cab), 70, xs(cab), st.millis ? 460 : 220, '#455a64', 2, [5, 5]);
+      if (st.resta){
+        caja(ctx, x0, 530, x1 - x0, 92, 12, '#fff8e1', C.oro, 3);
+        txt(ctx, 'tiempo = ahora − tEtapa = 24 500 − 12 000 = 12 500 ms', W/2 + 20, 590, {tam:30, fuente:MONO, peso:700, alin:'center'});
+      }
+      if (st.regla){
+        caja(ctx, x0, 636, x1 - x0, 56, 12, C.rojo);
+        txt(ctx, 'Regla: ningún delay() en todo el programa', W/2 + 20, 674, {tam:28, peso:800, color:'#fff', alin:'center'});
+      }
+    }
+  };
+};
+
+// ---------- Cálculo (líneas que aparecen) ----------
+VIS.calculo = function(cont, esc, W, H){
+  const box = h('div', {class:'calculo'}, cont);
+  esc.visual.lineas.forEach(l => h('div', {class:`${l.clase} sube`, 'data-desde':l.desde}, box, l.txt));
+  return {beat: b => revelar(box, b)};
+};
+
+// ---------- ¿Hay dedo? y la señal invertida ----------
+VIS.dedo = function(cont, esc, W, H){
+  const {ctx} = lienzo(cont, W, H);
+  let st = esc.visual.estados[0];
+  const modelo = crearModeloPPG(21), rnd = azar(9);
+  let valor = 700;
+  function raw(ms){ const L = modelo.latidoEn(ms); return 118000 - 150 * formaPulso(L.fase, false) + (rnd() - 0.5) * 6; }
+  function traza(a, ms, invertir, col, grosor, titulo){
+    caja(ctx, a.x, a.y, a.w, a.h, 12, '#fafbfc', '#dfe4e7', 2);
+    txt(ctx, titulo, a.x + 14, a.y - 12, {tam:22, peso:700, color:'#5f676c'});
+    const VENT = 4000, n = 400;
+    ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = grosor;
+    for (let i = 0; i <= n; i++){
+      const tt = ms - VENT + i * VENT / n; if (tt < 0) continue;
+      let v = raw(tt); v = invertir ? -(v - 118000) : (v - 118000);
+      const y = invertir ? a.y + a.h - 30 - (v / 160) * (a.h - 60) : a.y + 30 + (-v / 160) * (a.h - 60);
+      const x = a.x + i / n * a.w;
+      if (i === 0 || tt - VENT / n < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // corazones en cada latido
+    modelo.asegurar(ms);
+    modelo.inicios.forEach(ini => {
+      const tp = ini + 150; if (tp < ms - VENT || tp > ms) return;
+      const x = a.x + (tp - (ms - VENT)) / VENT * a.w;
+      txt(ctx, '♥', x, invertir ? a.y + 24 : a.y + a.h - 8, {tam:22, color:C.rojo, alin:'center'});
+    });
+  }
+  return {
+    beat(b){ st = esc.visual.estados[Math.min(b, 3)]; },
+    frame(t){
+      ctx.clearRect(0, 0, W, H);
+      if (st.modo === 'ir' || st.modo === 'umbral'){
+        const con = Math.floor(t / 2600) % 2 === 1;
+        valor += ((con ? 118000 : 700) - valor) * 0.12;
+        // sensor y dedo
+        caja(ctx, 90, 430, 220, 150, 12, C.morado);
+        caja(ctx, 175, 470, 50, 50, 6, '#222');
+        circ(ctx, 200, 495, 10, '#ff3b30');
+        txt(ctx, 'MAX30102', 200, 610, {tam:24, peso:700, alin:'center'});
+        const yd = con ? 180 : 40;
+        caja(ctx, 140, yd, 120, 250, 50, '#f2c9a0', '#d9a77c', 3);
+        caja(ctx, 160, yd + 190, 80, 50, 18, '#f7dcc2');
+        // medidor
+        const mx = 560, my0 = 610, my1 = 70, esc2 = v => my0 - v / 130000 * (my0 - my1);
+        caja(ctx, mx, my1, 110, my0 - my1, 10, '#eceff1', '#cfd8dc', 2);
+        ctx.fillStyle = C.rojo; ctx.fillRect(mx + 8, esc2(valor), 94, my0 - esc2(valor) - 2);
+        [0, 50000, 100000].forEach(v => txt(ctx, miles(v), mx - 12, esc2(v) + 8, {tam:20, alin:'right', peso:500, color:'#6b7378'}));
+        txt(ctx, 'IR', mx + 55, my1 - 14, {tam:26, peso:800, alin:'center'});
+        txt(ctx, `IR ≈ ${miles(valor)}`, mx + 150, 300, {tam:44, peso:800});
+        txt(ctx, con ? 'con el dedo' : 'sin dedo', mx + 150, 350, {tam:30, peso:600, color:'#5f676c'});
+        if (st.modo === 'umbral'){
+          lin(ctx, mx - 10, esc2(50000), mx + 130, esc2(50000), C.rojo, 4, [10, 8]);
+          txt(ctx, 'UMBRAL_DEDO = 50 000', mx + 150, esc2(50000) + 8, {tam:26, peso:800, color:C.rojo, fuente:MONO});
+          txt(ctx, valor > 50000 ? 'dedo: sí' : 'dedo: no', mx + 150, 470, {tam:48, peso:900, color:valor > 50000 ? C.verde : C.gris});
+        }
+      } else {
+        if (st.modo === 'baja'){
+          traza({x:30, y:70, w:W - 60, h:520}, t, false, '#8e2a2a', 4, 'La IR que llega del sensor (con el dedo)');
+          txt(ctx, 'con cada latido, la IR BAJA', W/2, 650, {tam:32, peso:800, color:C.rojo, alin:'center'});
+        } else {
+          traza({x:30, y:60, w:W - 60, h:220}, t, false, '#b0b7bb', 3, 'Como llega');
+          traza({x:30, y:360, w:W - 60, h:300}, t, true, C.teal, 5, 'Con el signo cambiado: un pico hacia arriba por latido');
+        }
+      }
+    }
+  };
+};
+
+// ---------- Búfer de 4 muestras ----------
+VIS.bufer = function(cont, esc, W, H){
+  const {r} = svgConFlechas(cont, W, H);
+  let st = esc.visual.estados[0];
+  const g = s('g', null, r);
+  let fifo = [], n = 0, perdidas = 0, leidas = 0, tiempo = 0, paso = -1, flash = null, leyo = [];
+  function reiniciar(){ fifo = []; n = 0; perdidas = 0; leidas = 0; tiempo = 0; paso = -1; flash = null; leyo = []; }
+  function pintar(){
+    g.innerHTML = '';
+    s('rect', {x:20, y:250, width:220, height:190, rx:14, fill:C.morado}, g);
+    s('text', {x:130, y:330, 'text-anchor':'middle', 'font-size':26, 'font-weight':800, fill:'#fff'}, g, 'MAX30102');
+    s('text', {x:130, y:368, 'text-anchor':'middle', 'font-size':20, fill:'#ead7f5'}, g, '1 muestra cada 10 ms');
+    s('text', {x:540, y:200, 'text-anchor':'middle', 'font-size':24, 'font-weight':700}, g, 'Búfer de la librería: 4 muestras = 40 ms');
+    for (let i = 0; i < 4; i++){
+      const x = 300 + i * 126;
+      s('rect', {x, y:280, width:110, height:110, rx:12, fill:'#fff', stroke:'#90a4ae', 'stroke-width':3}, g);
+      const v = fifo[i];
+      if (v !== undefined){
+        s('circle', {cx:x + 55, cy:335, r:42, fill: flash === 'nuevo' && i === fifo.length - 1 ? '#fff59d' : '#b2dfdb', stroke:C.teal, 'stroke-width':3}, g);
+        s('text', {x:x + 55, y:345, 'text-anchor':'middle', 'font-size':30, 'font-weight':800}, g, '#' + v);
+      }
+    }
+    if (flash && flash.perdida) { s('text', {x:360, y:460, 'text-anchor':'middle', 'font-size':30, 'font-weight':900, fill:C.rojo}, g, `#${flash.perdida} se pisó ✗`); }
+    s('rect', {x:850, y:250, width:170, height:190, rx:14, fill:C.teal}, g);
+    s('text', {x:935, y:320, 'text-anchor':'middle', 'font-size':26, 'font-weight':800, fill:'#fff'}, g, 'Nano');
+    s('text', {x:935, y:360, 'text-anchor':'middle', 'font-size':19, fill:'#e0f2f1'}, g, st.lector === 'lento' ? 'lee tarde' : 'while: vacía todo');
+    if (leyo.length) s('text', {x:935, y:410, 'text-anchor':'middle', 'font-size':22, 'font-weight':700, fill:'#fff59d'}, g, 'leí ' + leyo.map(x => '#' + x).join(' '));
+    s('text', {x:300, y:540, 'font-size':30, 'font-weight':800, fill: perdidas ? C.rojo : C.verde}, g, `Muestras perdidas: ${perdidas}`);
+    s('text', {x:300, y:590, 'font-size':26, 'font-weight':600, fill:'#5f676c'}, g, `Leídas: ${leidas}`);
+    if (st.perdidas) s('text', {x:300, y:640, 'font-size':28, 'font-weight':800, fill:C.rojo}, g, '→ faltan muestras: la FC sale mal');
+    if (st.reloj) s('text', {x:300, y:640, 'font-size':30, 'font-family':MONO, 'font-weight':700, fill:C.teal}, g, `tiempo += 10   →   tiempo = ${tiempo} ms`);
+    s('text', {x:W/2, y:120, 'text-anchor':'middle', 'font-size':22, fill:'#6b7378'}, g, 'cámara lenta: cada muestra de 10 ms dura aquí casi medio segundo');
+  }
+  pintar();
+  return {
+    beat(b){ const prev = st.lector; st = esc.visual.estados[Math.min(b, 3)]; if (prev !== st.lector) reiniciar(); pintar(); },
+    frame(t){
+      const p = Math.floor(t / 450); if (p === paso) return; paso = p;
+      flash = null; leyo = [];
+      n++; if (fifo.length === 4){ flash = {perdida: fifo.shift()}; perdidas++; }
+      fifo.push(n); if (!flash) flash = 'nuevo';
+      const cada = st.lector === 'lento' ? 6 : 2;
+      if (n % cada === 0){ leyo = fifo.slice(); leidas += fifo.length; tiempo += 10 * fifo.length; fifo = []; }
+      pintar();
+    }
+  };
+};
+
+// ---------- La señal del pulso y el detector real ----------
+VIS.ppg = function(cont, esc, W, H){
+  const {ctx} = lienzo(cont, W, H);
+  let st = esc.visual.estados[0];
+  const modelo = crearModeloPPG(11), rnd = azar(5);
+  const BASE = 118000, A0 = 150, VENT = 600, UMBRAL = -BASE + 0.35 * A0;
+  let det = nuevoDetector(), simT = 0, prevV = null, prevS = null, maxIni = 0, fijoPend = null, yMax = 120;
+  const hist = [];
+  function senal(t){
+    const sec = t / 1000, L = modelo.latidoEn(t);
+    if (st.primero){ const c = sec % 9; if (c > 7.4 && c < 8.4) return null; }
+    let A = A0;
+    if (st.cambiaAmplitud && Math.floor(sec / 5) % 2 === 1) A *= 0.4;
+    if (st.latidoDebil && L.k % 5 === 4) A *= 0.3;
+    let raw = BASE - A * formaPulso(L.fase, st.dicrota);
+    if (st.deriva) raw += 600 * Math.sin(2 * Math.PI * sec / 10);
+    if (st.salto && L.k % 8 === 5){ const d = t - L.inicio; if (d > 100 && d < 400) raw -= 1200; }
+    raw += (st.ruido || 0) * A0 * ((rnd() + rnd() + rnd() - 1.5) * 2);
+    return raw;
+  }
+  function paso(){
+    simT += 10;
+    const raw = senal(simT), reg = {t: simT, raw};
+    if (raw === null){ if (det.filtroListo) det = nuevoDetector(); prevV = prevS = null; reg.sinDedo = true; }
+    else {
+      const v = -raw; reg.v = v;
+      const op = {piso: !(st.latidoDebil && !st.piso), sinBandera: st.marcas === 'sinBandera', sinRefractario: st.marcas === 'sinRefractario'};
+      Object.assign(reg, procesar(det, v, simT, op));
+      // para el dibujo: un latido contado sobre el segundo bultito es un fantasma
+      if (reg.ev === 'ok' && st.dicrota && modelo.latidoEn(simT).fase > 0.33) reg.ev = 'fantasma';
+      if (prevV !== null && prevV < UMBRAL && v >= UMBRAL) reg.ingenua = true;
+      if (prevS !== null && prevS < UMBRAL && reg.suave >= UMBRAL) reg.cruceSuave = true;
+      prevV = v; prevS = reg.suave;
+      if (simT < 4500){ if (reg.pulso > maxIni) maxIni = reg.pulso; } else if (fijoPend === null) fijoPend = 0.6 * maxIni;
+    }
+    hist.push(reg); if (hist.length > VENT) hist.shift();
+  }
+  const xDe = (a, i) => a.x + (i + (VENT - hist.length)) / (VENT - 1) * a.w;
+  function marco(a, titulo){
+    caja(ctx, a.x, a.y, a.w, a.h, 12, '#fafbfc', '#dfe4e7', 2);
+    txt(ctx, titulo, a.x + 4, a.y - 12, {tam:22, peso:700, color:'#5f676c'});
+  }
+  function serie(a, campo, ymap, col, w, dash){
+    ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = col; ctx.lineWidth = w;
+    let abierto = false;
+    hist.forEach((r, i) => {
+      const v = typeof campo === 'function' ? campo(r) : r[campo];
+      if (v == null || r.sinDedo){ abierto = false; return; }
+      const y = Math.max(a.y + 2, Math.min(a.y + a.h - 2, ymap(v)));
+      if (!abierto){ ctx.moveTo(xDe(a, i), y); abierto = true; } else ctx.lineTo(xDe(a, i), y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function senalSup(a){
+    marco(a, 'Señal del sensor (IR invertida)');
+    const centro = -BASE + 0.3 * A0, medio = st.deriva ? 950 : 190;
+    const ym = v => a.y + a.h / 2 - (v - centro) / medio * (a.h / 2 - 10);
+    serie(a, 'v', ym, st.suave ? '#c3c9cd' : '#37474f', st.suave ? 2 : 2.5);
+    if (st.suave) serie(a, 'suave', ym, C.azul, 4.5);
+    if (st.umbralFijo){
+      const y = Math.max(a.y + 4, Math.min(a.y + a.h - 4, ym(UMBRAL)));
+      lin(ctx, a.x, y, a.x + a.w, y, C.rojo, 3, [12, 8]);
+      txt(ctx, 'umbral fijo', a.x + a.w - 10, y - 10, {tam:20, peso:800, color:C.rojo, alin:'right'});
+    }
+    let cruces = 0, cruS = 0;
+    hist.forEach((r, i) => {
+      const x = xDe(a, i);
+      if (st.marcas === 'ingenuas' && r.ingenua){ cruces++; lin(ctx, x, a.y + 8, x, a.y + 34, C.rojo, 3); circ(ctx, x, ym(UMBRAL), 5, C.rojo); }
+      if (st.marcas === 'suave' && r.cruceSuave){ cruS++; circ(ctx, x, ym(UMBRAL), 10, C.verde); }
+    });
+    if (st.resaltarFalsos){
+      const t0 = hist.length ? hist[0].t : 0, t1 = simT;
+      const reales = modelo.inicios.filter(x => x + 180 > t0 && x + 180 < t1).length;
+      caja(ctx, a.x + a.w - 330, a.y + a.h - 96, 316, 84, 10, 'rgba(255,255,255,.92)', '#dfe4e7', 2);
+      txt(ctx, `cruces del umbral: ${cruces}`, a.x + a.w - 30, a.y + a.h - 60, {tam:26, peso:800, color:C.rojo, alin:'right'});
+      txt(ctx, `latidos reales: ${reales}`, a.x + a.w - 30, a.y + a.h - 26, {tam:26, peso:800, color:C.verde, alin:'right'});
+    }
+  }
+  function senalInf(a){
+    marco(a, 'Pendiente: cuánto cambió en 200 ms');
+    let objetivo = 40; hist.forEach(r => { if (r.env != null && !r.sinDedo && r.ev !== 'salto') objetivo = Math.max(objetivo, r.env, r.pulso); });
+    yMax += (objetivo * 1.3 - yMax) * 0.05;
+    const yMin = -0.75 * yMax, ym = v => a.y + (yMax - v) / (yMax - yMin) * a.h;
+    // franjas: bandera y refractario
+    if (st.bandera){
+      let ini = null, rotulo = false;
+      hist.forEach((r, i) => {
+        if (r.arriba && ini === null) ini = i;
+        if ((!r.arriba || i === hist.length - 1) && ini !== null){
+          ctx.fillStyle = 'rgba(255,222,133,.55)'; ctx.fillRect(xDe(a, ini), a.y + 2, xDe(a, i) - xDe(a, ini), a.h - 4);
+          if (!rotulo){ txt(ctx, 'arriba = true', xDe(a, ini) + 4, a.y + a.h - 12, {tam:18, peso:800, color:'#8a6d00'}); rotulo = true; }
+          ini = null;
+        }
+      });
+    }
+    if (st.refractario){
+      let rot = false;
+      hist.forEach((r, i) => {
+        if (r.ev !== 'ok' && r.ev !== 'primero') return;
+        const x = xDe(a, i), w = r.refr / 10 / (VENT - 1) * a.w;
+        ctx.fillStyle = 'rgba(96,125,139,.18)'; ctx.fillRect(x, a.y + 2, Math.min(w, a.x + a.w - x), a.h - 4);
+        if (!rot && x + w < a.x + a.w){ txt(ctx, 'refractario', x + 6, a.y + 26, {tam:18, peso:800, color:'#455a64'}); rot = true; }
+      });
+    }
+    lin(ctx, a.x, ym(0), a.x + a.w, ym(0), '#b0bec5', 2);
+    serie(a, 'pulso', ym, C.teal, 3.5);
+    if (st.envolvente) serie(a, 'env', ym, C.naranja, 2.5);
+    if (st.mitad) serie(a, r => r.ref != null ? 0.5 * r.ref : null, ym, C.verde, 3, [10, 7]);
+    if (st.piso) serie(a, 'piso', ym, '#607d8b', 3, [4, 6]);
+    if (st.latidoDebil && !st.piso){
+      // el punto donde el umbral (50 %) queda más bajo
+      let iMin = -1, vMin = Infinity;
+      hist.forEach((r, i) => { if (r.ref != null && !r.sinDedo && i > 20 && 0.5 * r.ref < vMin){ vMin = 0.5 * r.ref; iMin = i; } });
+      if (iMin >= 0){
+        const x = xDe(a, iMin), y = ym(vMin);
+        circ(ctx, x, y, 16, null, C.rojo, 4);
+        txt(ctx, 'umbral casi en el ruido', Math.min(x + 22, a.x + a.w - 290), y + 44, {tam:22, peso:800, color:C.rojo});
+      }
+    }
+    if (st.minima){
+      lin(ctx, a.x, ym(AMPLITUD_MINIMA), a.x + a.w, ym(AMPLITUD_MINIMA), C.morado, 3, [6, 6]);
+      caja(ctx, a.x + 8, a.y + a.h - 50, 470, 38, 8, 'rgba(255,255,255,.92)', C.morado, 2);
+      txt(ctx, '··· AMPLITUD_MINIMA = 20 (provisional)', a.x + 18, a.y + a.h - 23, {tam:20, peso:800, color:C.morado, fuente:MONO});
+    }
+    if (st.umbralFijoPendiente && fijoPend){
+      lin(ctx, a.x, ym(fijoPend), a.x + a.w, ym(fijoPend), C.rojo, 3, [12, 8]);
+      txt(ctx, 'umbral fijo', a.x + a.w - 10, ym(fijoPend) - 10, {tam:20, peso:800, color:C.rojo, alin:'right'});
+      let prev = null;
+      hist.forEach((r, i) => { if (r.pulso == null) return; if (prev !== null && prev < fijoPend && r.pulso >= fijoPend) circ(ctx, xDe(a, i), ym(fijoPend), 9, C.verde); prev = r.pulso; });
+      txt(ctx, 'los latidos pequeños no llegan', a.x + 14, a.y + 30, {tam:22, peso:800, color:C.rojo});
+    }
+    // marcas
+    let ticks = 0, rotSalto = false, rotPrim = false, rotRech = false, rotFan = false;
+    const conMarcas = st.marcas === 'algoritmo' || st.marcas === 'sinRefractario';
+    hist.forEach((r, i) => {
+      const x = xDe(a, i), y = Math.max(a.y + 12, Math.min(a.y + a.h - 12, ym(r.pulso)));
+      if (r.ev === 'tick' && st.marcas === 'sinBandera'){ lin(ctx, x, y - 12, x, y + 12, C.rojo, 2); ticks++; }
+      if (!conMarcas) return;
+      if (r.ev === 'ok') circ(ctx, x, y, 10, C.verde, '#fff', 2);
+      if (r.ev === 'primero'){ circ(ctx, x, y, 10, C.azul, '#fff', 2); if (st.primero && !rotPrim){ txt(ctx, '1.er latido: solo anota la hora', x + 14, y - 16, {tam:20, peso:800, color:C.azul}); rotPrim = true; } }
+      if (r.ev === 'fantasma'){ circ(ctx, x, y, 10, C.rojo, '#fff', 2); if (!rotFan){ txt(ctx, 'fantasma', x + 12, y - 16, {tam:20, peso:800, color:C.rojo}); rotFan = true; } }
+      if (r.ev === 'rechazado' && st.refractario){ equis(ctx, x, y, 9, C.rojo, 4); if (!rotRech){ txt(ctx, 'muy pronto: no cuenta', x + 14, y - 14, {tam:20, peso:800, color:C.rojo}); rotRech = true; } }
+      if (r.ev === 'salto' && st.salto && !rotSalto && hist[i - 1] && hist[i - 1].ev !== 'salto'){
+        equis(ctx, x, a.y + 26, 12, '#607d8b', 5); txt(ctx, 'salto: se ignora', x + 20, a.y + 34, {tam:22, peso:800, color:'#455a64'}); rotSalto = true;
+      }
+    });
+    if (st.marcas === 'sinBandera') txt(ctx, `conteos: ${ticks}  (¡varios por latido!)`, a.x + a.w - 14, a.y + 34, {tam:24, peso:800, color:C.rojo, alin:'right'});
+    if (conMarcas){
+      const fc = hist.length ? hist[hist.length - 1].bpm : 0;
+      const mal = st.marcas === 'sinRefractario' && fc > 100;
+      txt(ctx, fc ? `FC: ${fc} lpm` : 'FC: —', a.x + a.w - 14, a.y + 40, {tam:34, peso:900, color:mal ? C.rojo : C.tinta, alin:'right'});
+    }
+    // leyenda
+    const ley = [['pendiente', C.teal]];
+    if (st.envolvente) ley.push(['envolvente', C.naranja]);
+    if (st.mitad) ley.push(['50 % (umbral)', C.verde]);
+    if (st.piso) ley.push(['piso 70 %', '#607d8b']);
+    let lx = a.x + 10;
+    ley.forEach(([n, c]) => { lin(ctx, lx, a.y + a.h + 26, lx + 30, a.y + a.h + 26, c, 4); txt(ctx, n, lx + 38, a.y + a.h + 33, {tam:19, peso:600, color:'#5f676c'}); lx += 60 + n.length * 10; });
+  }
+  return {
+    beat(b){ st = esc.visual.estados[Math.min(b, esc.visual.estados.length - 1)]; },
+    frame(t){
+      let k = 0; while (simT < t && k < 80){ paso(); k++; }
+      if (simT < t - 800) simT = t - 800;
+      ctx.clearRect(0, 0, W, H);
+      const dos = st.pendiente && !st.soloPendiente;
+      const sup = dos ? {x:20, y:44, w:W - 40, h:250} : {x:20, y:44, w:W - 40, h:H - 110};
+      const inf = dos ? {x:20, y:350, w:W - 40, h:H - 420} : sup;
+      if (!st.soloPendiente) senalSup(sup);
+      if (st.pendiente) senalInf(inf);
+    }
+  };
+};
+
+// ---------- Intervalos (IBI) y mediana ----------
+VIS.ibi = function(cont, esc, W, H){
+  const {r, fl} = svgConFlechas(cont, W, H);
+  let st = esc.visual.estados[0];
+  const gU = s('g', null, r), gA = s('g', null, r), gM = s('g', null, r);
+  function dibUnico(){
+    gU.innerHTML = '';
+    const xs = [70, 240, 410, 580, 750, 920];
+    lin2(gU, 40, 260, W - 40, 260, '#b0bec5', 3);
+    xs.forEach((x, i) => { s('text', {x, y:250, 'text-anchor':'middle', 'font-size':48, fill:C.rojo}, gU, '♥');
+      if (i){ const falso = st.falso && i === 5; s('text', {x:(x + xs[i - 1]) / 2, y:320, 'text-anchor':'middle', 'font-size':24, 'font-weight':700, fill:'#5f676c'}, gU, falso ? '' : '833 ms'); } });
+    if (st.falso){
+      s('text', {x:665, y:250, 'text-anchor':'middle', 'font-size':48, fill:C.naranja}, gU, '♥?');
+      s('text', {x:707, y:320, 'text-anchor':'middle', 'font-size':24, 'font-weight':800, fill:C.rojo}, gU, '430');
+      s('text', {x:W/2, y:470, 'text-anchor':'middle', 'font-size':52, 'font-weight':800, fill:C.rojo}, gU, 'FC = 60 000 ÷ 430 = 140 lpm  ✗');
+      s('text', {x:W/2, y:530, 'text-anchor':'middle', 'font-size':26, fill:'#5f676c'}, gU, 'un solo intervalo falso cambia todo');
+    } else s('text', {x:W/2, y:470, 'text-anchor':'middle', 'font-size':52, 'font-weight':800}, gU, 'FC = 60 000 ÷ 833 = 72 lpm');
+  }
+  function lin2(g, x1, y1, x2, y2, c, w){ return s('line', {x1, y1, x2, y2, stroke:c, 'stroke-width':w}, g); }
+  // anillo
+  const cx = W/2, cy = H/2 + 10, R = 250, celdas = [], VALS = [830, 845, 820, 835, 840, 825, 850, 830, 815, 838, 842, 828, 836];
+  for (let i = 0; i < 10; i++){
+    const a = (-90 + i * 36) * Math.PI / 180, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+    const rc = s('rect', {x:x - 60, y:y - 34, width:120, height:68, rx:12, fill:'#fff', stroke:'#90a4ae', 'stroke-width':3}, gA);
+    const tx = s('text', {x, y:y + 11, 'text-anchor':'middle', 'font-size':30, 'font-weight':700}, gA, '');
+    s('text', {x:cx + (R + 70) * Math.cos(a), y:cy + (R + 70) * Math.sin(a) + 8, 'text-anchor':'middle', 'font-size':20, fill:'#90a4ae'}, gA, i);
+    celdas.push({rc, tx, x, y});
+  }
+  const flecha = s('line', {x1:cx, y1:cy, x2:cx, y2:cy - R + 50, stroke:C.oro, 'stroke-width':6, 'marker-end':fl.gris}, gA);
+  s('text', {x:10, y:40, 'font-size':26, 'font-family':MONO, 'font-weight':700, fill:C.teal}, gA, 'indice = (indice + 1) % 10');
+  s('text', {x:10, y:76, 'font-size':22, fill:'#5f676c'}, gA, 'después del 9 viene el 0: pisa el más viejo');
+  const tIdx = s('text', {x:cx, y:cy + 12, 'text-anchor':'middle', 'font-size':36, 'font-family':MONO, 'font-weight':700}, gA, 'indice = 0');
+  let escritos = -1;
+  // mediana
+  const llegan = [830, 840, 820, 400, 835], orden = [...llegan].sort((a, b) => a - b);
+  llegan.forEach((v, i) => {   // la fila original se queda; lo que se mueve es la copia
+    s('rect', {x:330 + i * 150 - 70, y:50, width:140, height:80, rx:14, fill:'#f4f6f7', stroke:'#cfd8dc', 'stroke-width':2}, gM);
+    s('text', {x:330 + i * 150, y:102, 'text-anchor':'middle', 'font-size':34, 'font-weight':700, fill: v === 400 ? C.rojo : '#78909c'}, gM, v);
+  });
+  const fichas = llegan.map((v, i) => {
+    const g = s('g', null, gM);
+    s('rect', {x:-70, y:-40, width:140, height:80, rx:14, fill: v === 400 ? '#fdecec' : '#fff', stroke: v === 400 ? C.rojo : '#90a4ae', 'stroke-width':3}, g);
+    s('text', {x:0, y:12, 'text-anchor':'middle', 'font-size':34, 'font-weight':800, fill: v === 400 ? C.rojo : C.tinta}, g, v);
+    return {g, v, i};
+  });
+  s('text', {x:30, y:95, 'font-size':26, 'font-weight':700, fill:'#5f676c'}, gM, 'Llegan:');
+  const tOrd = s('text', {x:30, y:258, 'font-size':26, 'font-weight':700, fill:'#5f676c'}, gM, 'Copia:');
+  s('text', {x:30, y:290, 'font-size':20, fill:'#5f676c'}, gM, 'ordenada');
+  const gBarras = s('g', null, gM);
+  s('text', {x:60, y:420, 'font-size':30, 'font-weight':800, fill:C.rojo}, gBarras, 'promedio = 745');
+  s('rect', {x:330, y:392, width:745 * 0.75, height:36, rx:6, fill:'#ef9a9a'}, gBarras);
+  s('text', {x:60, y:485, 'font-size':30, 'font-weight':800, fill:C.verde}, gBarras, 'mediana  = 830');
+  s('rect', {x:330, y:457, width:830 * 0.75, height:36, rx:6, fill:'#a5d6a7'}, gBarras);
+  const gRes = s('g', null, gM);
+  s('text', {x:W/2, y:620, 'text-anchor':'middle', 'font-size':52, 'font-weight':900, fill:C.verde}, gRes, '60 000 ÷ 830 = 72 lpm');
+  let tMed = 0;
+  return {
+    beat(b){
+      st = esc.visual.estados[Math.min(b, 4)];
+      gU.style.display = st.modo === 'unico' ? '' : 'none';
+      gA.style.display = st.modo === 'anillo' ? '' : 'none';
+      gM.style.display = st.modo === 'mediana' ? '' : 'none';
+      gRes.style.display = st.resultado ? '' : 'none';
+      if (st.modo === 'unico') dibUnico();
+      if (st.modo === 'mediana') tMed = performance.now();
+    },
+    frame(t){
+      if (st.modo === 'anillo'){
+        const k = Math.floor(t / 700);
+        if (k !== escritos){
+          escritos = k; const idx = k % 10, c = celdas[idx];
+          celdas.forEach(cc => cc.rc.setAttribute('fill', '#fff'));
+          c.tx.textContent = VALS[k % VALS.length];
+          c.rc.setAttribute('fill', k >= 10 ? '#ffe0b2' : '#fff59d');
+          const a = (-90 + idx * 36) * Math.PI / 180;
+          flecha.setAttribute('x2', cx + (R - 70) * Math.cos(a)); flecha.setAttribute('y2', cy + (R - 70) * Math.sin(a));
+          tIdx.textContent = `indice = ${idx}`;
+        }
+      }
+      if (st.modo === 'mediana'){
+        const p = Math.min(1, Math.max(0, (performance.now() - tMed - 1200) / 1200));
+        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        fichas.forEach(f => {
+          const xi = 330 + f.i * 150, yi = 90;
+          const j = orden.indexOf(f.v), xf = 330 + j * 150, yf = 260;
+          f.g.setAttribute('transform', `translate(${xi + (xf - xi) * e},${yi + (yf - yi) * e})`);
+          const rect = f.g.firstChild;
+          if (p >= 1 && j === 2){ rect.setAttribute('fill', '#e8f5e9'); rect.setAttribute('stroke', C.verde); rect.setAttribute('stroke-width', 6); }
+          else if (f.v !== 400){ rect.setAttribute('fill', '#fff'); rect.setAttribute('stroke', '#90a4ae'); rect.setAttribute('stroke-width', 3); }
+        });
+        tOrd.style.opacity = p; gBarras.style.opacity = p >= 1 ? 1 : 0;
+      }
+    }
+  };
+};
+
+// ---------- ¿Cuándo confiar? ----------
+VIS.estable = function(cont, esc, W, H){
+  const {r} = svgConFlechas(cont, W, H);
+  let st = esc.visual.estados[0];
+  const gT = s('g', null, r), gB = s('g', null, r), gN = s('g', null, r), gO = s('g', null, r);
+  // tomar
+  s('circle', {cx:W/2, cy:290, r:150, fill:'none', stroke:'#e0e0e0', 'stroke-width':22}, gT);
+  const arco = s('circle', {cx:W/2, cy:290, r:150, fill:'none', stroke:C.teal, 'stroke-width':22, 'stroke-dasharray':`${2 * Math.PI * 150}`, transform:`rotate(-90 ${W/2} 290)`}, gT);
+  const nT = s('text', {x:W/2, y:310, 'text-anchor':'middle', 'font-size':80, 'font-weight':900}, gT, '20');
+  const fT = s('text', {x:W/2, y:560, 'text-anchor':'middle', 'font-size':40, 'font-weight':800}, gT, '');
+  // basura
+  const puntos = [830, 450, 1210, 700, 980, 520, 1100];
+  s('text', {x:60, y:80, 'font-size':28, 'font-weight':700, fill:'#5f676c'}, gB, 'Intervalos mientras el dedo se movía (ms)');
+  puntos.forEach((v, i) => { s('circle', {cx:120 + i * 130, cy:560 - (v - 300) * 0.42, r:16, fill:C.rojo}, gB); s('text', {x:120 + i * 130, y:560 - (v - 300) * 0.42 - 26, 'text-anchor':'middle', 'font-size':22, 'font-weight':700}, gB, v); });
+  s('text', {x:W/2, y:660, 'text-anchor':'middle', 'font-size':44, 'font-weight':900, fill:C.rojo}, gB, '«FC en reposo» = ¿? → basura');
+  // banda ±15 %
+  function panel(x, titulo, vals, ok){
+    const g = s('g', null, gN), w = W/2 - 40, med = 830, ym = v => 380 - (v - med) * 0.9;
+    s('text', {x:x + w/2, y:70, 'text-anchor':'middle', 'font-size':34, 'font-weight':900, fill: ok ? C.verde : C.rojo}, g, titulo);
+    s('rect', {x, y:ym(med * 1.15), width:w, height:ym(med * 0.85) - ym(med * 1.15), fill:'#e8f5e9'}, g);
+    s('line', {x1:x, y1:ym(med), x2:x + w, y2:ym(med), stroke:C.verde, 'stroke-width':3}, g);
+    s('text', {x:x + 8, y:ym(med * 1.15) - 10, 'font-size':20, 'font-weight':700, fill:C.verde}, g, '+15 %');
+    s('text', {x:x + 8, y:ym(med * 0.85) + 28, 'font-size':20, 'font-weight':700, fill:C.verde}, g, '−15 %');
+    s('text', {x:x + w - 8, y:ym(med) - 10, 'text-anchor':'end', 'font-size':20, 'font-weight':700, fill:C.verde}, g, 'mediana');
+    vals.forEach((v, i) => { const fuera = Math.abs(v - med) > med * 0.15;
+      s('circle', {cx:x + 40 + i * (w - 80) / (vals.length - 1), cy:Math.max(120, Math.min(640, ym(v))), r:14, fill: fuera ? (ok ? C.naranja : C.rojo) : C.teal}, g); });
+    s('text', {x:x + w/2, y:690, 'text-anchor':'middle', 'font-size':24, 'font-weight':700, fill:'#5f676c'}, g, ok ? 'todos menos uno en la banda ✓' : 'varios fuera de la banda ✗');
+  }
+  panel(20, 'Estable', [820, 845, 810, 990, 835, 828, 850], true);
+  panel(W/2 + 20, 'No estable', [830, 600, 1050, 700, 980, 840, 520], false);
+  // pantallas
+  function oled(x, lineas){
+    const g = s('g', null, gO);
+    s('rect', {x, y:150, width:460, height:240, rx:10, fill:'#111'}, g);
+    lineas.forEach(([t, y, tam]) => s('text', {x:x + 22, y, 'font-size':tam, 'font-family':MONO, 'font-weight':700, fill:'#9fe7ff'}, g, t));
+  }
+  oled(30, [['1/3 Pulso en reposo', 190, 24], ['Midiendo', 270, 52], ['latidos: 3', 320, 26], ['faltan 12 s', 370, 24]]);
+  oled(W/2 + 10, [['Senal debil', 240, 50], ['No te muevas y pon', 310, 24], ['bien el dedo. Repito.', 350, 24]]);
+  s('text', {x:30 + 230, y:450, 'text-anchor':'middle', 'font-size':28, 'font-weight':700, fill:'#5f676c'}, gO, 'mientras no es estable');
+  s('text', {x:W/2 + 240, y:450, 'text-anchor':'middle', 'font-size':28, 'font-weight':700, fill:C.rojo}, gO, 'al terminar sin estabilidad');
+  s('text', {x:W/2 + 240, y:510, 'text-anchor':'middle', 'font-size':32, 'font-weight':900, fill:C.rojo}, gO, '→ se repite la medición');
+  return {
+    beat(b){ st = esc.visual.estados[Math.min(b, 3)];
+      gT.style.display = st.modo === 'tomar' ? '' : 'none'; gB.style.display = st.modo === 'basura' ? '' : 'none';
+      gN.style.display = st.modo === 'banda' ? '' : 'none'; gO.style.display = st.modo === 'pantallas' ? '' : 'none'; },
+    frame(t){
+      if (st.modo !== 'tomar') return;
+      const c = (t / 1000) % 6, p = Math.min(1, c / 4), seg = Math.ceil(20 * (1 - p));
+      nT.textContent = seg; arco.setAttribute('stroke-dashoffset', `${2 * Math.PI * 150 * p}`);
+      fT.textContent = p >= 1 ? 'se guarda la FC que haya… sea cual sea' : '';
+    }
+  };
+};
+
+// ---------- La pantalla OLED ----------
+VIS.oled = function(cont, esc, W, H){
+  const {ctx} = lienzo(cont, W, H);
+  let st = esc.visual.estados[0];
+  const S = 5, X0 = 30, Y0 = 50, SW = 128 * S, SH = 64 * S;
+  function contenido(faltan){
+    ctx.fillStyle = '#9fe7ff';
+    txt(ctx, '1/3 Pulso en reposo', X0 + 2 * S, Y0 + 9 * S, {tam:9 * S, fuente:MONO, color:'#9fe7ff', peso:700});
+    ctx.fillRect(X0, Y0 + 12 * S, SW, S * 0.6);
+    txt(ctx, '72', X0 + 2 * S, Y0 + 50 * S, {tam:34 * S, fuente:MONO, color:'#9fe7ff', peso:700});
+    txt(ctx, 'lpm', X0 + 44 * S, Y0 + 50 * S, {tam:10 * S, fuente:MONO, color:'#9fe7ff', peso:700});
+    txt(ctx, `faltan ${faltan} s`, X0 + 2 * S, Y0 + 62 * S, {tam:9 * S, fuente:MONO, color:'#9fe7ff', peso:700});
+    txt(ctx, '♥', X0 + 108 * S, Y0 + 36 * S, {tam:16 * S, color:'#9fe7ff', alin:'center'});
+  }
+  return {
+    beat(b){ st = esc.visual.estados[Math.min(b, 3)]; },
+    frame(t){
+      ctx.clearRect(0, 0, W, H);
+      caja(ctx, X0 - 14, Y0 - 14, SW + 28, SH + 28, 14, '#263238');
+      ctx.fillStyle = '#000'; ctx.fillRect(X0, Y0, SW, SH);
+      const faltan = 15 - Math.floor(t / 1000) % 15;
+      if (st.modo === 'cada200'){
+        contenido(faltan);
+        const fase = t % 200;
+        if (fase < 60){ ctx.strokeStyle = C.naranja; ctx.lineWidth = 8; ctx.strokeRect(X0 - 10, Y0 - 10, SW + 20, SH + 20); }
+        txt(ctx, 'dibujarPantalla()', X0 + SW + 50, Y0 + 60, {tam:26, fuente:MONO, peso:700, color: fase < 60 ? C.naranja : '#b0bec5'});
+        txt(ctx, 'cada 200 ms', X0 + SW + 50, Y0 + 100, {tam:26, peso:700});
+        txt(ctx, '= 5 veces por segundo', X0 + SW + 50, Y0 + 140, {tam:26, peso:700, color:'#5f676c'});
+        // línea de tiempo de 1 s
+        const lx0 = 40, lx1 = W - 40, ly = 520;
+        txt(ctx, 'Un segundo del loop:', lx0, ly - 30, {tam:24, peso:700, color:'#5f676c'});
+        for (let x = lx0; x < lx1; x += 7) lin(ctx, x, ly, x, ly + 50, '#80cbc4', 2);
+        for (let k = 0; k < 5; k++){ const x = lx0 + k * (lx1 - lx0) / 5; caja(ctx, x, ly - 4, 70, 58, 6, C.naranja); }
+        txt(ctx, 'leer botón y sensor', lx0, ly + 90, {tam:22, peso:700, color:C.teal});
+        txt(ctx, 'dibujar', lx0 + 330, ly + 90, {tam:22, peso:700, color:C.naranja});
+        return;
+      }
+      // franjas
+      const ciclo = t % 3200, k = Math.min(8, Math.floor(ciclo / 300)), enPausa = ciclo % 300 > 200;
+      ctx.save(); ctx.beginPath(); ctx.rect(X0, Y0, SW, k * 8 * S); ctx.clip(); contenido(faltan); ctx.restore();
+      for (let i = 1; i < 8; i++) lin(ctx, X0, Y0 + i * 8 * S, X0 + SW, Y0 + i * 8 * S, 'rgba(255,255,255,.25)', 1, [6, 6]);
+      if (k < 8){ ctx.strokeStyle = C.naranja; ctx.lineWidth = 4; ctx.strokeRect(X0, Y0 + k * 8 * S, SW, 8 * S); }
+      for (let i = 0; i < 8; i++) txt(ctx, `${i + 1}`, X0 - 22, Y0 + i * 8 * S + 28, {tam:18, color:'#90a4ae', alin:'right', peso:700});
+      // memoria
+      const bx = X0 + SW + 40, bw = W - bx - 30;
+      txt(ctx, 'Memoria RAM', bx, 70, {tam:24, peso:800});
+      [['RAM del Nano', 2048, '#cfd8dc'], ['pantalla completa', 1024, '#ef9a9a'], ['una franja', 128, '#a5d6a7']].forEach(([n, v, c], i) => {
+        const y = 100 + i * 80;
+        txt(ctx, `${n}: ${miles(v)} B`, bx, y + 22, {tam:21, peso:700, color: i === 1 ? C.rojo : (i === 2 ? C.verde : '#455a64')});
+        caja(ctx, bx, y + 32, bw * v / 2048, 26, 5, c);
+      });
+      if (st.leer){
+        const activo = enPausa && k < 8;
+        caja(ctx, bx, 360, bw, 64, 32, activo ? C.verde : '#e0e0e0');
+        txt(ctx, 'leerSensor()', bx + bw/2, 402, {tam:26, fuente:MONO, peso:700, color: activo ? '#fff' : '#9e9e9e', alin:'center'});
+        txt(ctx, 'entre franja y franja', bx + bw/2, 450, {tam:20, peso:600, color:'#5f676c', alin:'center'});
+      }
+      if (st.copia){
+        caja(ctx, X0 - 14, 430, SW + 28, 210, 14, '#fff8e1', C.oro, 3);
+        txt(ctx, 'Al empezar el dibujo, una copia:', X0 + 6, 470, {tam:24, peso:800});
+        ['int e = etapa;', 'int fc = bpm;      // 72', 'bool dedo = hayDedo;'].forEach((l, i) => txt(ctx, l, X0 + 6, 512 + i * 36, {tam:24, fuente:MONO, peso:700, color:C.teal}));
+        txt(ctx, 'las 8 franjas usan la copia ✓', X0 + 6, 624, {tam:22, peso:800, color:C.verde});
+        txt(ctx, 'sin copia: arriba «72»,', bx, 540, {tam:21, peso:700, color:C.rojo});
+        txt(ctx, 'abajo «73» ✗', bx, 570, {tam:21, peso:700, color:C.rojo});
+      }
+    }
+  };
+};
+
+// ---------- Tabla resumen ----------
+VIS.tabla = function(cont, esc, W, H){
+  const box = h('div', {style:'height:100%;display:flex;flex-direction:column;justify-content:center'}, cont);
+  const tb = h('table', {class:'resumen'}, box);
+  h('tr', null, tb, '<th>Problema</th><th>Solución en el código</th>');
+  esc.visual.filas.forEach(f => { const tr = h('tr', {'data-desde':f.desde}, tb); h('td', null, tr).textContent = f.problema; h('td', null, tr).textContent = f.solucion; });
+  h('div', {class:'leccion sube', 'data-desde':4}, box, 'Casi todo lo raro del código existe porque la versión simple falló en un caso concreto.');
+  return {beat: b => revelar(box, b)};
+};
+
+// =====================================================================
+//  Panel de código
+// =====================================================================
+function colorear(linea){
+  const esc = linea.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc.replace(/(\/\/.*$)|("[^"]*")|\b(void|int|bool|if|else|return|while|const|long|unsigned|float|for|true|false|do)\b|\b(\d+(?:\.\d+)?L?)\b/g,
+    (m, cm, st, kw, nu) => cm ? `<span class="cm">${cm}</span>` : st ? `<span class="st">${st}</span>` : kw ? `<span class="kw">${kw}</span>` : `<span class="nu">${nu}</span>`);
+}
+let clavesCodigo = new Set();
+function pintarCodigo(esc, b){
+  const panel = document.getElementById('codigo');
+  let bloques = (esc.codigo || []).filter(c => c.desde <= b);
+  const porTitulo = new Map(); bloques.forEach(c => porTitulo.set(c.titulo, c));
+  bloques = [...porTitulo.values()];
+  const lineas = bloques.reduce((n, c) => n + c.texto.split('\n').length, 0);
+  bloques = bloques.slice(lineas > 16 ? -1 : -2);
+  panel.classList.toggle('vacio', !(esc.codigo || []).length);
+  panel.innerHTML = '';
+  const hayFinal = bloques.some(c => c.tipo === 'final');
+  const nuevas = new Set();
+  bloques.forEach(c => {
+    const clave = esc.id + '|' + c.titulo + '|' + (c.resaltar || []).join(',');
+    nuevas.add(clave);
+    const d = h('div', {class:`bloque ${c.tipo}${hayFinal && c.tipo === 'obvio' ? ' atenuado' : ''}${clavesCodigo.has(clave) ? '' : ' nuevo'}`}, panel);
+    h('span', {class:'etq'}, d, c.tipo === 'obvio' ? 'LO OBVIO' : 'EN EL CÓDIGO');
+    h('span', {class:'tit'}, d).textContent = c.titulo;
+    const ls = c.texto.split('\n'), maxL = Math.max(...ls.map(l => l.length));
+    const pre = h('pre', {style:`font-size:${Math.max(20, Math.min(25, Math.floor(660 / (maxL * 0.55))))}px`}, d);
+    ls.forEach((l, i) => h('div', {class:'ln' + ((c.resaltar || []).includes(i + 1) ? ' res' : '')}, pre, colorear(l) || '&nbsp;'));
+  });
+  clavesCodigo = nuevas;
+}
+
+// =====================================================================
+//  Voz (window.speechSynthesis)
+// =====================================================================
+const P = new URLSearchParams(location.search);
+const MODO_VIDEO = P.get('video') === '1';
+const hayVoz = 'speechSynthesis' in window && !MODO_VIDEO;
+let vozActiva = true, velocidad = 1, voz = null, vozManual = null, utterancias = [], perro = null;
+
+const PRON = Object.entries(DATOS.pronunciacion || {}).sort((a, b) => b[0].length - a[0].length);
+function textoVoz(t){
+  let r = t;
+  for (const [k, v] of PRON){
+    const ek = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    r = r.replace(new RegExp(`(?<![\\p{L}\\d_])${ek}(?![\\p{L}\\d_])`, 'gu'), v);
+  }
+  return r;
+}
+function puntajeVoz(v){
+  const pref = ['es-PE', 'es-419', 'es-MX', 'es-US', 'es-CO', 'es-AR', 'es-CL', 'es-ES'];
+  const lang = (v.lang || '').replace('_', '-');
+  let p = pref.indexOf(lang); p = p < 0 ? 0 : (pref.length - p);
+  if (/natural|online|neural|google/i.test(v.name)) p += 20;
+  return p;
+}
+function vocesEspanol(){ return hayVoz ? speechSynthesis.getVoices().filter(v => /^es([-_]|$)/i.test(v.lang)) : []; }
+function elegirVoz(){
+  const vs = vocesEspanol();
+  const sel = document.getElementById('sVoz');
+  sel.innerHTML = '';
+  vs.slice().sort((a, b) => puntajeVoz(b) - puntajeVoz(a)).forEach(v => { const o = h('option', {value:v.name}, sel); o.textContent = `${v.name} (${v.lang})`; });
+  voz = (vozManual && vs.find(v => v.name === vozManual)) || vs.slice().sort((a, b) => puntajeVoz(b) - puntajeVoz(a))[0] || null;
+  if (voz) sel.value = voz.name;
+  document.getElementById('aviso').textContent = hayVoz && !vs.length ? 'No hay voz en español: se usa la del sistema' : (hayVoz ? '' : 'Este navegador no tiene voz');
+}
+function detenerVoz(){
+  if (perro){ clearTimeout(perro); perro = null; }
+  if (hayVoz) speechSynthesis.cancel();
+}
+function hablar(texto, alTerminar){
+  detenerVoz();
+  const partes = textoVoz(texto).split(/(?<=[.:?!;])\s+/).filter(x => x.trim());
+  let quedan = partes.length;
+  const listo = () => { if (--quedan === 0){ if (perro){ clearTimeout(perro); perro = null; } alTerminar(); } };
+  perro = setTimeout(() => { perro = null; quedan = -99; alTerminar(); }, estimar(texto) / velocidad * 2 + 4000);
+  utterancias = partes.map(p => {
+    const u = new SpeechSynthesisUtterance(p);
+    if (voz){ u.voice = voz; u.lang = voz.lang; } else u.lang = 'es-ES';
+    u.rate = velocidad;
+    u.onend = listo;
+    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') listo(); };
+    return u;
+  });
+  setTimeout(() => { speechSynthesis.resume(); utterancias.forEach(u => speechSynthesis.speak(u)); }, 60);
+}
+function estimar(texto){
+  const palabras = texto.trim().split(/\s+/).length;
+  return palabras / (DATOS.palabras_por_minuto || 140) * 60000;
+}
+
+// =====================================================================
+//  Motor: escenas y frases
+// =====================================================================
+const N = DATOS.escenas.length;
+let iEsc = Math.max(0, Math.min(N - 1, (+P.get('escena') || 1) - 1)), iFrase = 0, turno = 0;
+let reproduciendo = false, avanzarSolo = true, vis = null, t0 = performance.now(), TIEMPOS = null, HASTA = N - 1;
+const PAUSA_FRASE = 350, PAUSA_ESCENA = 800;
+
+function montarEscena(){
+  const esc = DATOS.escenas[iEsc];
+  document.getElementById('parte').textContent = esc.parte;
+  document.getElementById('titulo').textContent = esc.titulo;
+  document.getElementById('progreso').textContent = `${iEsc + 1} / ${N}`;
+  document.querySelector('#barra>div').style.width = `${(iEsc + 1) / N * 100}%`;
+  const cont = document.getElementById('visual'); cont.innerHTML = '';
+  clavesCodigo = new Set();
+  pintarCodigo(esc, 0);
+  const W = cont.clientWidth || 1040, H = 700;
+  vis = (VIS[esc.visual.tipo] || VIS.tarjetas)(cont, esc, W, H);
+  t0 = performance.now();
+}
+function mostrarFrase(f){
+  const esc = DATOS.escenas[iEsc];
+  iFrase = f;
+  document.getElementById('subtitulo').textContent = esc.frases[f];
+  if (vis && vis.beat) vis.beat(f);
+  pintarCodigo(esc, f);
+  document.getElementById('info').textContent = `Escena ${iEsc + 1}/${N} · frase ${f + 1}/${esc.frases.length}`;
+}
+function irAEscena(i){
+  detenerVoz(); turno++;
+  iEsc = Math.max(0, Math.min(N - 1, i));
+  montarEscena(); mostrarFrase(0);
+  if (reproduciendo) reproducirFrase();
+}
+function reproducirFrase(){
+  const mio = ++turno, esc = DATOS.escenas[iEsc], texto = esc.frases[iFrase];
+  const fin = () => { if (mio === turno) siguiente(mio); };
+  if (MODO_VIDEO){
+    const ms = TIEMPOS && TIEMPOS[iEsc] && TIEMPOS[iEsc][iFrase] != null ? TIEMPOS[iEsc][iFrase] : estimar(texto) + PAUSA_FRASE;
+    setTimeout(fin, ms);
+  } else if (vozActiva && hayVoz){
+    hablar(texto, fin);
+  } else {
+    setTimeout(fin, estimar(texto) / velocidad);
+  }
+}
+function siguiente(mio){
+  const esc = DATOS.escenas[iEsc];
+  const pausaF = MODO_VIDEO ? 0 : PAUSA_FRASE, pausaE = MODO_VIDEO ? 0 : PAUSA_ESCENA;
+  if (iFrase < esc.frases.length - 1){
+    setTimeout(() => { if (mio !== turno) return; mostrarFrase(iFrase + 1); reproducirFrase(); }, pausaF);
+  } else if (iEsc < HASTA && (avanzarSolo || MODO_VIDEO)){
+    setTimeout(() => { if (mio !== turno) return; irAEscena(iEsc + 1); }, pausaE);
+  } else if (iEsc >= HASTA){
+    reproduciendo = false; actualizarBotones();
+    window.EXPLICACION.terminado = true; document.body.dataset.fin = '1';
+    window.dispatchEvent(new Event('explicacion-fin'));
+  } else { reproduciendo = false; actualizarBotones(); }
+}
+function alternarPausa(){
+  reproduciendo = !reproduciendo;
+  if (reproduciendo) reproducirFrase(); else { detenerVoz(); turno++; }
+  actualizarBotones();
+}
+function actualizarBotones(){
+  document.getElementById('bPlay').textContent = reproduciendo ? '⏸ Pausa' : '▶ Continuar';
+  document.getElementById('bVoz').textContent = vozActiva ? '🔊 Silenciar voz' : '🔇 Activar voz';
+}
+function bucle(){
+  if (vis && vis.frame) vis.frame(performance.now() - t0);
+  requestAnimationFrame(bucle);
+}
+
+// Escala del escenario de 1920 × 1080 a la ventana
+function ajustar(){
+  const ctrl = (MODO_VIDEO || document.body.classList.contains('grabando')) ? 0 : 64;
+  const k = Math.min(innerWidth / 1920, (innerHeight - ctrl) / 1080);
+  const esc = document.getElementById('escenario'), m = document.getElementById('marco');
+  esc.style.transform = `scale(${k})`;
+  m.style.width = 1920 * k + 'px'; m.style.height = 1080 * k + 'px';
+  m.style.left = (innerWidth - 1920 * k) / 2 + 'px'; m.style.top = Math.max(0, (innerHeight - ctrl - 1080 * k) / 2) + 'px';
+}
+
+// API para grabar el video (Codex): ?video=1 y luego EXPLICACION.iniciar(tiempos)
+window.EXPLICACION = {
+  datos: DATOS, textoVoz, terminado: false,
+  irAEscena: i => irAEscena(i),
+  // muestra una escena y una frase sin voz (para revisar o capturar una lámina)
+  ver(i, f = 0){ reproduciendo = false; detenerVoz(); turno++; iEsc = Math.max(0, Math.min(N - 1, i)); montarEscena();
+    for (let k = 0; k <= f && k < DATOS.escenas[iEsc].frases.length; k++) mostrarFrase(k); },
+  // tiempos[escena][frase] = ms que dura esa frase (audio + pausa). desde/hasta: índices de escena (desde 0).
+  iniciar(tiempos, {desde = 0, hasta = N - 1} = {}){
+    TIEMPOS = tiempos || null; HASTA = Math.min(N - 1, hasta); reproduciendo = true;
+    this.terminado = false; delete document.body.dataset.fin; irAEscena(desde);
+  },
+  estado: () => ({escena: iEsc, frase: iFrase, reproduciendo})
+};
+
+// Arranque
+if (MODO_VIDEO){
+  document.body.classList.add('video');
+  if (P.get('subs') !== '1') document.getElementById('subtitulo').classList.add('oculto');
+}
+addEventListener('resize', ajustar); ajustar();
+montarEscena(); mostrarFrase(0); requestAnimationFrame(bucle);
+if (MODO_VIDEO && P.get('auto') === '1') window.EXPLICACION.iniciar();
+
+if (!MODO_VIDEO){
+  if (hayVoz){ elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; } else elegirVoz();
+  document.getElementById('bInicio').onclick = () => { document.getElementById('inicio').remove(); reproduciendo = true; actualizarBotones(); reproducirFrase(); };
+  document.getElementById('bAnt').onclick = () => irAEscena(iEsc - 1);
+  document.getElementById('bSig').onclick = () => irAEscena(iEsc + 1);
+  document.getElementById('bPlay').onclick = alternarPausa;
+  document.getElementById('bVoz').onclick = () => { vozActiva = !vozActiva; actualizarBotones(); if (reproduciendo){ detenerVoz(); turno++; reproducirFrase(); } };
+  document.getElementById('sVel').onchange = e => { velocidad = +e.target.value; };
+  document.getElementById('sVoz').onchange = e => { vozManual = e.target.value; elegirVoz(); if (reproduciendo){ detenerVoz(); turno++; reproducirFrase(); } };
+  document.getElementById('cAuto').onchange = e => { avanzarSolo = e.target.checked; };
+  document.getElementById('cSubs').onchange = e => document.getElementById('subtitulo').classList.toggle('oculto', !e.target.checked);
+  // 🎬 Grabar video: pantalla completa, sin controles, cuenta regresiva y todo desde la escena 1 con la voz elegida
+  let cuentaTimer = null;
+  function salirGrabacion(){
+    clearInterval(cuentaTimer); document.getElementById('cuenta')?.remove();
+    document.body.classList.remove('grabando'); ajustar();
+    if (reproduciendo) alternarPausa();
+  }
+  document.getElementById('bGrabar').onclick = async () => {
+    document.getElementById('inicio')?.remove();
+    reproduciendo = false; detenerVoz(); turno++;
+    vozActiva = true; avanzarSolo = true; document.getElementById('cAuto').checked = true; HASTA = N - 1;
+    window.EXPLICACION.terminado = false; delete document.body.dataset.fin;
+    actualizarBotones();
+    document.body.classList.add('grabando');
+    try { await document.documentElement.requestFullscreen(); } catch (_) {}
+    ajustar(); iEsc = 0; montarEscena(); mostrarFrase(0);
+    const c = h('div', {id:'cuenta'}); document.body.appendChild(c);
+    let n = 5;
+    const pintar = () => { c.innerHTML = '<div class="n">' + n + '</div><div class="t">Empieza la grabación ahora: <b>Windows + Alt + R</b></div><div class="p">Al terminar: Windows + Alt + R para detener y Esc para salir</div>'; };
+    pintar();
+    cuentaTimer = setInterval(() => {
+      n--;
+      if (n > 0) { pintar(); return; }
+      clearInterval(cuentaTimer); c.remove();
+      setTimeout(() => { reproduciendo = true; actualizarBotones(); irAEscena(0); }, 700);
+    }, 1000);
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('grabando')) salirGrabacion();
+  });
+  addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (document.body.classList.contains('grabando')){ if (e.key === 'Escape') salirGrabacion(); return; }
+    if (e.key === 'ArrowRight') irAEscena(iEsc + 1);
+    else if (e.key === 'ArrowLeft') irAEscena(iEsc - 1);
+    else if (e.key === ' '){ e.preventDefault(); if (document.getElementById('inicio')) document.getElementById('bInicio').click(); else alternarPausa(); }
+    else if (e.key === 'm' || e.key === 'M') document.getElementById('bVoz').click();
+  });
+}
+</script>
+</body>
+</html>
